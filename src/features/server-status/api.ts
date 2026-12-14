@@ -7,29 +7,6 @@ import { API_URL, BUILDING_ID } from '@/store/apiEndpoint';
 
 export { API_URL, BUILDING_ID, DEFAULT_API_URL } from '@/store/apiEndpoint';
 
-/** GET /api/buildings/:id-ийн хариу (api-worker/src/repository.ts-тэй ижил хэлбэр) */
-export interface BuildingInfo {
-  /** Өгөгдлийн сангийн тоон id */
-  id: number;
-  /** §5.2-ын тогтвортой нэр, жишээ нь 'aeris-tower' */
-  code: string;
-  name: string;
-  floorCount: number;
-  floors: {
-    id: number;
-    code: string;
-    level: number;
-    name: string;
-    usage: string;
-    areaCount: number;
-  }[];
-}
-
-/** Барилгын товч мэдээллийг серверээс авна. HTTP алдаа эсвэл сүлжээний алдаа бол throw хийнэ. */
-export async function fetchBuildingInfo(signal?: AbortSignal): Promise<BuildingInfo> {
-  return (await getJson(`/api/buildings/${BUILDING_ID}`, signal)) as BuildingInfo;
-}
-
 /**
  * Барилгын БҮТЭН тохиргоог серверээс авна (D106, D107: D1 өгөгдлийн сангаас) — frontend өөрөө барилгын өгөгдөлгүй.
  * Хэлбэр нь буруу бол throw хийнэ (буруу өгөгдлөөр симуляци эхлүүлэхгүй).

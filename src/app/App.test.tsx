@@ -36,10 +36,13 @@ function renderWith(snapshot: LiveSnapshot = createMockSnapshot()) {
 }
 
 describe('App shell (smoke)', () => {
-  it('AERIS нэр ба СИМУЛЯЦИ тэмдэгтэй зурагдана', () => {
+  it('AERIS нэр ба үргэлж харагдах «Симуляци» товчтой зурагдана (FR-M6, D116)', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('AERIS');
-    expect(screen.getByText(mn.common.simulationBadge)).toBeInTheDocument();
+    const toggle = screen.getByRole('button', {
+      name: new RegExp(`^${mn.common.simulationButton}`),
+    });
+    expect(toggle).toHaveAccessibleDescription(mn.common.simulationBadgeDescription);
   });
 
   it('§8.2-ын бүх хэсэг шошготой region болж зурагдана', () => {
@@ -161,6 +164,9 @@ describe('Dashboard — жишээ snapshot-оор', () => {
     const { user } = renderWith();
     const top = buildingConfig.building.floorIds.length;
 
+    // Эхний Tab — header-ийн «Симуляци» товч (D116), дараа нь давхрын товч
+    await user.tab();
+    expect(document.activeElement).toHaveAttribute('aria-expanded', 'false');
     await user.tab();
     expect(floorOption(top)).toHaveFocus();
 

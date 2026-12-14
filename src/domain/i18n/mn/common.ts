@@ -5,7 +5,8 @@ export const common = {
   appName: 'AERIS',
   buildingName: 'AERIS Tower',
   documentTitle: 'AERIS — Ухаалаг барилгын digital twin (симуляци)',
-  simulationBadge: 'СИМУЛЯЦИ',
+  /** Header-ийн симуляцийн товч (D116) — «СИМУЛЯЦИ» тэмдгийг орлоно (FR-M6: үргэлж харагдана) */
+  simulationButton: 'Симуляци',
   simulationBadgeDescription:
     'Бүх утга браузер дотор үүсгэсэн симуляци. Жинхэнэ мэдрэгч холбогдоогүй.',
   placeholderNote: 'Дараагийн шатанд нэмэгдэнэ',
@@ -128,7 +129,6 @@ export const common = {
     building: 'Барилга',
     alerts: 'Дохио',
     events: 'Үйл явдал',
-    scenarios: 'Сценари',
     /** Ажиллаж буй дохионы тоо табын нэрийн хажууд (зөвхөн тоо > 0 үед) */
     alertsCount: (count: number) => `${count} ажиллаж буй дохио`,
   },
@@ -154,12 +154,6 @@ export const common = {
   },
   /** Backend (Cloudflare Worker, D105)-тэй холболтын тэмдэг — header-т */
   server: {
-    loading: 'Сервер: шалгаж байна…',
-    online: (floorCount: number) => `Сервер: холбогдсон · ${floorCount} давхар`,
-    offline: 'Сервер: холболтгүй',
-    /** Холбогдсон үеийн tooltip: серверээс ирсэн барилгын нэр */
-    onlineTitle: (name: string) => `REST API-аас авсан: ${name}`,
-    offlineTitle: 'API Worker ажиллахгүй байна. Симуляци браузерт ажилласаар.',
     /** Апп эхлэхэд: барилгын өгөгдөл зөвхөн серверт (D106) */
     startupLoading: 'Барилгын өгөгдлийг серверээс ачаалж байна…',
     startupErrorTitle: 'Сервертэй холбогдож чадсангүй',

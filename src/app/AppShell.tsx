@@ -1,7 +1,7 @@
 // App shell: дээд төлөвийн мөр ба гол layout (CLAUDE.md §8.2). Phase 2-т dashboard самбарууд жишээ snapshot-оор;
 // Phase 3-т 3D барилга (lazy, WebGL-гүй үед орлуулалттай); Phase 6-д сценарийн самбар, яаралтай мөр (§6.9) ба
 // хандлагын график. Хэрэгжээгүй хэсэг гарвал зөвхөн шошготой орлуулагч — хуурамч удирдлагагүй (§8.7).
-import { useEffect, useRef, type ComponentType } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ComponentType } from 'react';
 
 import { mn } from '@/domain/i18n/mn';
 import { AlertList, CriticalAlertAnnouncer } from '@/features/alerts';
@@ -13,12 +13,12 @@ import { FloorList } from '@/features/floor-list';
 import { RealtimeStatus } from '@/features/realtime-status';
 import { EmergencyBar, ScenarioPanel } from '@/features/scenarios';
 import { SensorEditor } from '@/features/sensor-editor';
-import { ServerStatus } from '@/features/server-status';
-import { StatusBar } from '@/features/status-bar';
+import { SimulationTransport, StatusBar } from '@/features/status-bar';
 
 import { Building3DRegion } from './Building3DRegion';
 import { PanelErrorBoundary } from './PanelErrorBoundary';
 import { PhoneLayout } from './PhoneLayout';
+import { SimulationDrawer, SimulationToggle } from './SimulationPanel';
 import { useFollowScenarioFloor } from './useFollowScenarioFloor';
 import { useMediaQuery } from './useMediaQuery';
 
@@ -38,7 +38,8 @@ type RegionKey = keyof typeof common.regions;
  */
 const REGION_GROUPS: readonly { key: 'top' | 'bottom'; regions: readonly RegionKey[] }[] = [
   { key: 'top', regions: ['building3d', 'floorList', 'floorDetails', 'devices', 'alerts'] },
-  { key: 'bottom', regions: ['trends', 'events', 'scenarios', 'sensorEditor'] },
+  // Сценари доод хэсгээс header-ийн симуляцийн самбар руу шилжсэн (D116)
+  { key: 'bottom', regions: ['trends', 'events', 'sensorEditor'] },
 ];
 
 /** Хэрэгжсэн самбарууд; байхгүй бол орлуулагч (§8.7) */
@@ -50,7 +51,6 @@ const PANELS: Partial<Record<RegionKey, ComponentType>> = {
   alerts: AlertList,
   trends: TrendChart,
   events: EventTimeline,
-  scenarios: ScenarioPanel,
   sensorEditor: SensorEditor,
 };
 
@@ -92,6 +92,14 @@ export function AppShell() {
   const { shellRef, topRef } = useTopHeightVar();
   const isPhone = useMediaQuery(PHONE_QUERY);
   useFollowScenarioFloor();
+  const drawerId = useId();
+  const [simOpen, setSimOpen] = useState(false);
+  const toggleRef = useRef<HTMLDivElement>(null);
+  const closeSim = useCallback(() => {
+    setSimOpen(false);
+    // Самбар дотор focus байсан бол товч руу буцаана (хаагдсан самбар inert болно)
+    toggleRef.current?.querySelector('button')?.focus();
+  }, []);
   return (
     <div className="shell" ref={shellRef}>
       <div className="shell-top" ref={topRef}>
@@ -104,16 +112,22 @@ export function AppShell() {
             <span className="shell-header__building">{common.buildingName}</span>
           </h1>
           <StatusBar />
-          {/* Backend (Cloudflare Worker)-тэй холбогдсон эсэх — REST API-аас (D105) */}
-          <ServerStatus />
           {/* Шууд холболт (WebSocket, D110) — бусад дэлгэцийн удирдлага ба тохиргооны өөрчлөлт */}
           <RealtimeStatus />
-          <p className="sim-badge">
-            <span className="sim-badge__dot" aria-hidden="true" />
-            {common.simulationBadge}
-            <span className="visually-hidden"> — {common.simulationBadgeDescription}</span>
-          </p>
+          <div className="shell-header__sim" ref={toggleRef}>
+            <SimulationToggle
+              open={simOpen}
+              controlsId={drawerId}
+              onToggle={() => setSimOpen((value) => !value)}
+            />
+          </div>
         </header>
+        <SimulationDrawer id={drawerId} open={simOpen} onClose={closeSim}>
+          <SimulationTransport />
+          <PanelErrorBoundary title={common.regions.scenarios}>
+            <ScenarioPanel />
+          </PanelErrorBoundary>
+        </SimulationDrawer>
         {/* Яаралтай байдлын симуляци идэвхтэй үед л зурагдана (§6.9, §8.7) */}
         <EmergencyBar />
       </div>
