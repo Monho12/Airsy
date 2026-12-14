@@ -76,7 +76,9 @@
   gap: var(--space-1);
 }
 
+/* Устгах: бичвэр ба хүрээ хоёулаа ноцтой өнгөөр (өмнө нь accent хүрээтэй улаан бичвэр — хоёр утгатай харагддаг байв) */
 .sensor-editor__remove {
+  border-color: var(--color-status-critical);
   color: var(--color-status-critical);
 }
 
@@ -123,4 +125,31 @@
   .sensor-editor__token input {
     min-height: 36px;
   }
+}
+
+/*
+ * Байрлуулах горимын тайзны мөр (D124): самбар хаалттай үед 3D-ийн дээд хэсэгт, төвд. Зөвхөн өөрийн хэсэг дарагдана —
+ * бусад талбайд 3D дээр дарж байрлуулна.
+ */
+.placement-banner {
+  position: absolute;
+  top: var(--space-3);
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--space-12));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-1);
+  box-shadow: var(--shadow-2);
+  translate: -50% 0;
+}
+
+.placement-banner__text {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
 }

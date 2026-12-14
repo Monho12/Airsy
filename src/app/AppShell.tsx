@@ -10,6 +10,7 @@ import { CriticalAlertAnnouncer } from '@/features/alerts';
 import { FloorList } from '@/features/floor-list';
 import { RealtimeStatus } from '@/features/realtime-status';
 import { EmergencyBar, ScenarioPanel } from '@/features/scenarios';
+import { PlacementBanner } from '@/features/sensor-editor';
 import { SimulationTransport, StatusBar } from '@/features/status-bar';
 import { useConfigGeneration } from '@/store/buildingConfig';
 import { useLiveStore } from '@/store/liveStore';
@@ -23,6 +24,7 @@ import { SideDrawer } from './SideDrawer';
 import { SimulationDrawer, SimulationToggle } from './SimulationPanel';
 import { useFollowScenarioFloor } from './useFollowScenarioFloor';
 import { useMediaQuery } from './useMediaQuery';
+import { usePlacementPeek } from './usePlacementPeek';
 
 import './AppShell.css';
 
@@ -59,6 +61,7 @@ export function AppShell() {
   const generation = useConfigGeneration();
   useFollowScenarioFloor();
   useOpenDetailsOnSelect();
+  usePlacementPeek(isPhone);
   const drawerId = useId();
   const floorsId = useId();
   const detailsId = useId();
@@ -116,6 +119,7 @@ export function AppShell() {
             <Building3DRegion deferred={isPhone} />
           </PanelErrorBoundary>
         </div>
+        <PlacementBanner visible={!detailsOpen} />
 
         <SideDrawer
           side="left"
