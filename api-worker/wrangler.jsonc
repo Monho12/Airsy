@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "aeris-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "e09d99ef-4480-4d4d-8fa7-bccd00bb0072",
       "migrations_dir": "migrations",
     },
   ],
