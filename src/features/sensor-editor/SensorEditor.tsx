@@ -140,6 +140,15 @@ export function SensorEditor() {
     [],
   );
 
+  // Байрлуулах горим нэг өрөөнд л хамаарна: өөр өрөө сонгох эсвэл сонголтыг цуцлахад горим дуусна. Өмнө нь
+  // «өрөөн дээр дарна уу» гэсэн мөр хуучин өрөөнийх хэвээр үлдэж, шинэ өрөөнд дарахад юу ч болдоггүй байв (D123).
+  useEffect(() => {
+    const current = useSensorEditorStore.getState().placement;
+    if (current !== null && current.areaId !== selectedAreaId) {
+      useSensorEditorStore.getState().cancelPlacement();
+    }
+  }, [selectedAreaId]);
+
   const area = useMemo(() => {
     if (selectedAreaId === null) return undefined;
     return getBuildingConfig().areas[selectedAreaId];

@@ -21,18 +21,30 @@ interface SwipeHandlers {
   onPointerCancel: () => void;
 }
 
+/**
+ * Гулсуулалтын дараах «click»-ийг алгасах хугацаа (мс). Хулганаар бариул дээрээс гулсуулахад pointerup ижил товч дээр
+ * болдог тул браузер click үүсгэдэг — самбар нээгдээд тэр даруй хаагддаг байв (D123).
+ */
+const SWIPE_CLICK_GUARD_MS = 500;
+
 /** Нэг гулсуулалтад нэг л удаа `onIntent`-ийг дуудна (хүлээсэн чиглэлтэй таарвал) */
 function useSwipe(
   side: DrawerSide,
   want: 'open' | 'close',
   onIntent: () => void,
   capture: 'immediate' | 'onMove',
-): SwipeHandlers {
+): { handlers: SwipeHandlers; justSwiped: () => boolean } {
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const swipedAt = useRef<number | null>(null);
   const reset = () => {
     start.current = null;
   };
-  return {
+  const justSwiped = () => {
+    const at = swipedAt.current;
+    swipedAt.current = null;
+    return at !== null && performance.now() - at < SWIPE_CLICK_GUARD_MS;
+  };
+  const handlers: SwipeHandlers = {
     onPointerDown: (event) => {
       if (event.button !== 0) return;
       start.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
@@ -49,12 +61,14 @@ function useSwipe(
       }
       if (swipeIntent(dx, dy, side) === want) {
         reset();
+        swipedAt.current = performance.now();
         onIntent();
       }
     },
     onPointerUp: reset,
     onPointerCancel: reset,
   };
+  return { handlers, justSwiped };
 }
 
 interface SideDrawerProps {
@@ -98,7 +112,7 @@ export function SideDrawer({
   return (
     <div className={`side-drawer side-drawer--${side}`} data-open={open}>
       {/* Ирмэгийн нарийн зурвас: эндээс гулсуулахад нээгдэнэ (canvas-ийн эргүүлэлттэй мөргөлдөхгүй) */}
-      {!open && <div className="side-drawer__edge" aria-hidden="true" {...edgeSwipe} />}
+      {!open && <div className="side-drawer__edge" aria-hidden="true" {...edgeSwipe.handlers} />}
       <button
         ref={handleRef}
         type="button"
@@ -107,8 +121,13 @@ export function SideDrawer({
         aria-controls={id}
         aria-label={label}
         title={label}
-        onClick={() => (open ? onClose() : onOpen())}
-        {...edgeSwipe}
+        onClick={() => {
+          // Энэ товч дээрээс гулсуулж нээсэн бол дараах click хаахгүй
+          if (edgeSwipe.justSwiped()) return;
+          if (open) onClose();
+          else onOpen();
+        }}
+        {...edgeSwipe.handlers}
       >
         {icon}
         {badge}
@@ -119,7 +138,7 @@ export function SideDrawer({
         className="side-drawer__panel"
         aria-label={label}
         inert={!open}
-        {...panelSwipe}
+        {...panelSwipe.handlers}
       >
         <div className="side-drawer__head">
           <h2 className="side-drawer__title">{label}</h2>

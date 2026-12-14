@@ -39,12 +39,6 @@ export function isHiddenFloor(
   return isAboveSelected(floorId, selectedFloorId);
 }
 
-export function useIsAboveSelected(floorId: FloorId): boolean {
-  return useUiStore((state) =>
-    isHiddenFloor(floorId, state.selectedFloorId, state.onlySelectedFloor),
-  );
-}
-
 /**
  * §8.6: сонгосон давхар тодорч, доорх нь бүдэгрэнэ, дээрх нь сүүдэр (D88); сонголтгүй үед бүгд ердийн.
  * «Зөвхөн энэ давхар» (D108) үед бусад бүх давхар сүүдэр.

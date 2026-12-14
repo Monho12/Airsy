@@ -123,6 +123,24 @@ describe('RealtimeClient (D110)', () => {
     expect(useRealtimeStore.getState().clientId).toBe('me2');
   });
 
+  it('өөрөө ачаалсан хувилбарыг мэдвэл дахин холбогдоход дахин ачаалахгүй (D123)', () => {
+    const { client, sockets, timers, onConfigChanged } = setup();
+    client.start();
+    sockets[0]!.open();
+    sockets[0]!.receive(hello(1));
+    // Editor өөрөө өөрчилж хувилбар 2-ыг ачаалсан — сервер түүнд config-changed илгээдэггүй
+    client.noteConfigVersion(2);
+    client.noteConfigVersion(1); // хуучин хувилбар буцаахгүй
+    sockets[0]!.drop();
+    timers[0]!.callback();
+    sockets[1]!.open();
+    sockets[1]!.receive(hello(2));
+    expect(onConfigChanged).not.toHaveBeenCalled();
+    // Тэр хооронд өөр хүн 3 болгосон бол ачаална
+    sockets[1]!.receive({ type: 'config-changed', configVersion: 3 });
+    expect(onConfigChanged).toHaveBeenCalledTimes(1);
+  });
+
   it('өөр клиентийн команд дамжина; буруу мессеж үл тоомсорлогдоно', () => {
     const { client, sockets, onControl } = setup();
     client.start();

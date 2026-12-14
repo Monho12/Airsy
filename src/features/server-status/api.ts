@@ -27,6 +27,20 @@ export async function fetchBuildingConfig(signal?: AbortSignal): Promise<Buildin
 let lastConfigEtag: string | null = null;
 
 /**
+ * ETag (`"cfg-{барилга}-{хувилбар}"`, api-worker/src/configCache.ts)-аас тохиргооны хувилбар. Танихгүй хэлбэр бол null.
+ * Шууд холболт (D110) аль хувилбарыг ачаалсныг мэдэхэд хэрэглэнэ (D123).
+ */
+export function configVersionFromEtag(etag: string | null): number | null {
+  const match = etag === null ? null : /^(?:W\/)?"cfg-\d+-(\d+)"$/.exec(etag);
+  return match === null ? null : Number(match[1]);
+}
+
+/** Сүүлд ачаалсан тохиргооны хувилбар (ETag-аас); мэдэгдэхгүй бол null */
+export function loadedConfigVersion(): number | null {
+  return configVersionFromEtag(lastConfigEtag);
+}
+
+/**
  * Тохиргоо сүүлд ачаалснаас хойш өөрчлөгдсөн эсэх (D118). `If-None-Match`-тай, браузерын HTTP cache-гүй (`no-store`) —
  * 304 бол ижил. ETag мэдэгдэхгүй бол өөрчлөгдөөгүй гэж үзнэ (шалгах боломжгүй).
  */

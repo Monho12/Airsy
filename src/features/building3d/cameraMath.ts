@@ -71,21 +71,6 @@ export function floorFocusTarget(layout: BuildingLayout, floorId: FloorId): Vec3
   return { x: 0, y: floor.elevation + floorHeight / 2, z: 0 };
 }
 
-/**
- * Сонгосон давхарт төвлөрөх (§8.5): зорилтыг давхрын төв рүү зөөж, хэрэглэгчийн сонгосон эргэлт ба
- * ойртуулалтыг (камерын зорилтоос харьцангуй байрлал) хадгална.
- */
-export function focusPose(current: CameraPose, target: Vec3): CameraPose {
-  return {
-    target: { ...target },
-    position: {
-      x: current.position.x + (target.x - current.target.x),
-      y: current.position.y + (target.y - current.target.y),
-      z: current.position.z + (target.z - current.target.z),
-    },
-  };
-}
-
 /** Давхарт төвлөрөх өнцөг: хэвтээгээс дээш (D88) — давхрын төлөвлөлт (өрөө, коридор) уншигдана */
 export const FOCUS_ELEVATION_DEG = 40;
 /** Давхрыг дэлгэцэнд дүүргэх зай: footprint-ийн бөмбөрцгийг FOV-д багтаах зайн хувь (< 1 — бага зэрэг ойр) */

@@ -30,11 +30,6 @@ export function getBuildingConfig(): BuildingConfig {
   return current;
 }
 
-/** Тохиргоо хэд дахь удаагаа тавигдсан (0 = хараахан тавиагүй) */
-export function getConfigGeneration(): number {
-  return useConfigStore.getState().generation;
-}
-
 /** Одоогийн тохиргоо — өөрчлөгдөхөд компонент дахин зурагдана */
 export function useBuildingConfig(): BuildingConfig {
   useConfigStore((state) => state.config);
