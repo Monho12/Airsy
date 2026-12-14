@@ -29,7 +29,7 @@ import {
   sensorNodeStatuses,
   type SensorNodeLayout,
 } from './sensorNodeData';
-import { handleSensorNodeClick, isAboveSelected } from './selection';
+import { handleSensorNodeClick, isHiddenFloor } from './selection';
 
 /** Зангилааны радиус, м (дүрслэлийн хэмжээ) */
 const NODE_RADIUS = 0.8;
@@ -227,8 +227,15 @@ export function SensorNodes({
   const selectedAreaId = useUiStore((state) => state.selectedAreaId);
   const selectedFloorId = useUiStore((state) => state.selectedFloorId);
   const selectArea = useUiStore((state) => state.selectArea);
-  // Hover нь зөвхөн шошгыг харуулах түр зуурын дүрслэл — сонголт биш, uiStore-д хадгалахгүй
-  const [hoveredAreaId, setHoveredAreaId] = useState<AreaId | null>(null);
+  const onlySelectedFloor = useUiStore((state) => state.onlySelectedFloor);
+  // Hover нь зөвхөн шошгыг харуулах түр зуурын дүрслэл — сонголт биш. uiStore-д (D108): өрөөний хавтгай дээр
+  // hover хийхэд ч (BuildingModel-ийн Zone) ижил дэлгэрэнгүй шошго гарна.
+  const hoveredAreaId = useUiStore((state) => state.hoveredAreaId);
+  const hoverArea = useUiStore((state) => state.hoverArea);
+  const hidden = useCallback(
+    (floorId: string) => isHiddenFloor(floorId, selectedFloorId, onlySelectedFloor),
+    [selectedFloorId, onlySelectedFloor],
+  );
   const meshRef = useRef<InstancedMesh>(null);
   const invalidate = useThree((state) => state.invalidate);
   const reducedMotion = useUiStore((state) => state.reducedMotion);
@@ -255,9 +262,7 @@ export function SensorNodes({
   useLayoutEffect(() => {
     const mesh = meshRef.current;
     if (mesh === null) return;
-    const target = nodes.map((node) =>
-      isAboveSelected(node.floorId, selectedFloorId) ? 0 : node.scale,
-    );
+    const target = nodes.map((node) => (hidden(node.floorId) ? 0 : node.scale));
     const previous = scalesRef.current;
     if (previous === null || previous.current.length !== target.length || reducedMotion) {
       // Анх эсвэл хөдөлгөөн багасгах үед шууд
@@ -268,7 +273,7 @@ export function SensorNodes({
       scalesRef.current = { current: previous.current, target, animating: true };
     }
     invalidate();
-  }, [nodes, selectedFloorId, reducedMotion, writeMatrices, invalidate]);
+  }, [nodes, hidden, reducedMotion, writeMatrices, invalidate]);
 
   useFrame((_, delta) => {
     const mesh = meshRef.current;
@@ -304,7 +309,9 @@ export function SensorNodes({
   // Нэг л дэлгэрэнгүй шошго: сонгосон бүс давуу, сонголтгүй үед hover (давхцахгүй)
   const labelAreaId = detailLabelAreaId(selectedAreaId, hoveredAreaId);
   const labelNode =
-    labelAreaId === null ? undefined : nodes.find((node) => node.areaId === labelAreaId);
+    labelAreaId === null
+      ? undefined
+      : nodes.find((node) => node.areaId === labelAreaId && !hidden(node.floorId));
 
   return (
     <group name="sensor-nodes">
@@ -316,9 +323,9 @@ export function SensorNodes({
         onClick={(event) => handleSensorNodeClick(event, areaIdAt, selectArea)}
         onPointerMove={(event) => {
           event.stopPropagation();
-          setHoveredAreaId(areaIdAt(event.instanceId));
+          hoverArea(areaIdAt(event.instanceId));
         }}
-        onPointerOut={() => setHoveredAreaId(null)}
+        onPointerOut={() => hoverArea(null)}
       >
         <sphereGeometry args={[NODE_RADIUS, 16, 12]} />
         {/* Гэрэлгүй материал — төлөвийн өнгө гэрэлтэх мэт тод харагдана (§8.6) */}
@@ -326,7 +333,7 @@ export function SensorNodes({
       </instancedMesh>
 
       {nodes.map((node, index) =>
-        statuses[index]?.dataIssue && !isAboveSelected(node.floorId, selectedFloorId) ? (
+        statuses[index]?.dataIssue && !hidden(node.floorId) ? (
           <mesh
             key={`issue-${node.areaId}`}
             position={[node.position.x, node.position.y, node.position.z]}

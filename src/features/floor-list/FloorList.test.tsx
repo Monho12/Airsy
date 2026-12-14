@@ -135,3 +135,25 @@ describe('FloorList — нягт мөр (D100)', () => {
     expect(row).toHaveTextContent(mn.classification.statusLabel.normal);
   });
 });
+
+describe('FloorList — төлөвийн өнгө ба «Зөвхөн энэ давхар» (D108)', () => {
+  it('мөр бүр давхрын төлөвийн class-тай (зүүн хүрээний өнгө)', () => {
+    renderList();
+    expect(option(2)).toHaveClass('floor-list__item--warning');
+    expect(screen.getByRole('list', { name: mn.common.statusLegend })).toBeInTheDocument();
+  });
+
+  it('давхар сонгоогүй үед товч идэвхгүй, сонгосны дараа асааж/унтраана', async () => {
+    const { user } = renderList();
+    const toggle = screen.getByRole('button', { name: mn.common.onlySelectedFloor });
+    expect(toggle).toBeDisabled();
+    await user.click(option(2));
+    expect(toggle).toBeEnabled();
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(useUiStore.getState().onlySelectedFloor).toBe(true);
+    await user.click(toggle);
+    expect(useUiStore.getState().onlySelectedFloor).toBe(false);
+  });
+});

@@ -25,18 +25,38 @@ export function isAboveSelected(floorId: FloorId, selectedFloorId: FloorId | nul
   return selectedFloorId !== null && floorLevelOf(floorId) > floorLevelOf(selectedFloorId);
 }
 
-export function useIsAboveSelected(floorId: FloorId): boolean {
-  return useUiStore((state) => isAboveSelected(floorId, state.selectedFloorId));
+/**
+ * Давхрын мэдрэгч, урсгал, бүс нуугдах эсэх: сонгосон давхрын дээрх давхар (D88), «Зөвхөн энэ давхар» асаалттай бол
+ * сонгосноос бусад бүх давхар (D108). Сонголтгүй үед юу ч нуугдахгүй.
+ */
+export function isHiddenFloor(
+  floorId: FloorId,
+  selectedFloorId: FloorId | null,
+  onlySelectedFloor = false,
+): boolean {
+  if (selectedFloorId === null) return false;
+  if (onlySelectedFloor) return floorId !== selectedFloorId;
+  return isAboveSelected(floorId, selectedFloorId);
 }
 
-/** §8.6: сонгосон давхар тодорч, доорх нь бүдэгрэнэ, дээрх нь сүүдэр (D88); сонголтгүй үед бүгд ердийн. */
+export function useIsAboveSelected(floorId: FloorId): boolean {
+  return useUiStore((state) =>
+    isHiddenFloor(floorId, state.selectedFloorId, state.onlySelectedFloor),
+  );
+}
+
+/**
+ * §8.6: сонгосон давхар тодорч, доорх нь бүдэгрэнэ, дээрх нь сүүдэр (D88); сонголтгүй үед бүгд ердийн.
+ * «Зөвхөн энэ давхар» (D108) үед бусад бүх давхар сүүдэр.
+ */
 export function floorVisualState(
   floorId: FloorId,
   selectedFloorId: FloorId | null,
   hoveredFloorId: FloorId | null,
+  onlySelectedFloor = false,
 ): FloorVisualState {
   if (floorId === selectedFloorId) return 'selected';
-  if (isAboveSelected(floorId, selectedFloorId)) return 'ghost';
+  if (isHiddenFloor(floorId, selectedFloorId, onlySelectedFloor)) return 'ghost';
   if (floorId === hoveredFloorId) return 'hovered';
   return selectedFloorId === null ? 'idle' : 'dimmed';
 }
@@ -84,7 +104,7 @@ type FloorClickEvent = Pick<ThreeEvent<MouseEvent>, 'stopPropagation' | 'delta'>
 /** Нэг давхрын харагдах төлөв ба pointer-ийн handler-ууд. */
 export function useFloorInteraction(floorId: FloorId) {
   const visual = useUiStore((state) =>
-    floorVisualState(floorId, state.selectedFloorId, state.hoveredFloorId),
+    floorVisualState(floorId, state.selectedFloorId, state.hoveredFloorId, state.onlySelectedFloor),
   );
   const selectFloor = useUiStore((state) => state.selectFloor);
   const hoverFloor = useUiStore((state) => state.hoverFloor);

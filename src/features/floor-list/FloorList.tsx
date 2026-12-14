@@ -7,7 +7,7 @@ import { useEffect, useId, useMemo, useRef, type KeyboardEvent } from 'react';
 import { EmptyState, Panel, Skeleton, StatusBadge } from '@/components/ui';
 import { metricSpecs } from '@/domain/config/thresholds';
 import { floorLabelMn, formatMetricValueMn, formatNumberMn, mn } from '@/domain/i18n/mn';
-import type { FloorId, FloorMetricAggregate, MetricType } from '@/domain/types';
+import type { FloorId, FloorMetricAggregate, HealthStatus, MetricType } from '@/domain/types';
 import { useLiveStore } from '@/store/liveStore';
 import { selectFloorList, type FloorSummary } from '@/store/selectors';
 import { useUiStore } from '@/store/uiStore';
@@ -22,6 +22,9 @@ function revealOption(element: HTMLElement | undefined) {
 
 /** Мөрөнд харуулах гол утга (D100): агааржуулалтын үзүүлэлт CO₂ ба температур — давхрын хамгийн их (§5.6) */
 const ROW_METRICS: readonly MetricType[] = ['co2', 'temperature'];
+
+/** Өнгөний тайлбарт харуулах төлөвүүд (D108) — 3D хавтан ба мөрийн зүүн хүрээний өнгөтэй ижил */
+const LEGEND: readonly HealthStatus[] = ['normal', 'warning', 'critical'];
 
 function rowMetricText(metric: MetricType, aggregate: FloorMetricAggregate | undefined): string {
   const { unit, decimals } = metricSpecs[metric];
@@ -49,6 +52,8 @@ export function FloorList() {
   const snapshot = useLiveStore((state) => state.snapshot);
   const selectedFloorId = useUiStore((state) => state.selectedFloorId);
   const selectFloor = useUiStore((state) => state.selectFloor);
+  const onlySelectedFloor = useUiStore((state) => state.onlySelectedFloor);
+  const setOnlySelectedFloor = useUiStore((state) => state.setOnlySelectedFloor);
   const optionRefs = useRef(new Map<FloorId, HTMLLIElement>());
   const hintId = useId();
 
@@ -116,11 +121,35 @@ export function FloorList() {
     event.preventDefault();
   };
 
+  const noSelection = selectedFloorId === null;
   return (
     <Panel title={title}>
       <p className="visually-hidden" id={hintId}>
         {mn.common.floorListHint}
       </p>
+      {/* D108: 3D-д зөвхөн сонгосон давхрыг үлдээж, бусдыг нууна (дахин дарахад бүх давхар буцна) */}
+      <div className="floor-list__toolbar">
+        <button
+          type="button"
+          className="floor-list__isolate"
+          aria-pressed={onlySelectedFloor}
+          disabled={noSelection}
+          title={noSelection ? mn.common.onlySelectedFloorHint : undefined}
+          onClick={() => setOnlySelectedFloor(!onlySelectedFloor)}
+        >
+          {mn.common.onlySelectedFloor}
+        </button>
+        <ul className="floor-list__legend" aria-label={mn.common.statusLegend}>
+          {LEGEND.map((status) => (
+            <li
+              key={status}
+              className={`floor-list__legend-item floor-list__legend-item--${status}`}
+            >
+              {mn.classification.statusLabel[status]}
+            </li>
+          ))}
+        </ul>
+      </div>
       <ul className="floor-list" role="listbox" aria-label={title} aria-describedby={hintId}>
         {floors.map((summary, index) => {
           const { floor, health, activeAlertCount, aggregates } = summary;
@@ -143,9 +172,8 @@ export function FloorList() {
               role="option"
               aria-selected={selected}
               tabIndex={floor.id === focusableId ? 0 : -1}
-              className={
-                selected ? 'floor-list__item floor-list__item--selected' : 'floor-list__item'
-              }
+              // Зүүн хүрээ давхрын төлөвийн өнгөтэй (D108): ногоон — хэвийн, шар — анхааруулга, улаан — ноцтой
+              className={`floor-list__item floor-list__item--${shown}${selected ? ' floor-list__item--selected' : ''}`}
               onClick={() => selectFloor(floor.id)}
               onKeyDown={(event) => onKeyDown(event, index, floor.id)}
             >

@@ -19,6 +19,11 @@ export const common = {
   floorAlertCount: (count: number) => `${count} дохио`,
   noFloorSelected: 'Жагсаалтаас давхар сонгоно уу.',
   floorListHint: '↑/↓ — давхар солих, Home/End — эхний/сүүлийн давхар',
+  /** Зөвхөн сонгосон давхрыг 3D-д харуулах товч (D108) */
+  onlySelectedFloor: 'Зөвхөн энэ давхар',
+  onlySelectedFloorHint: 'Эхлээд давхар сонгоно уу',
+  /** Давхрын жагсаалтын өнгөний тайлбар (D108) */
+  statusLegend: 'Өнгөний тайлбар',
   /** Бүсийн гарчгийн мөр (FR-M1): «Хэмжсэн: 09:10:00 · Холбогдсон» */
   measuredAt: 'Хэмжсэн',
   connection: {
