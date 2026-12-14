@@ -76,18 +76,19 @@ const columns = Object.keys(backgrounds);
 
 /** §8.3-ын матриц: тоо = баримтын харьцаа; null = «—» (тооцоогүй, хэрэглэхгүй); { forbidden } = ✗. */
 type Cell = number | null | { forbidden: number };
+// Төлөвийн өнгө зөөлөрсөн (D122): normal #7ccba5, warning #dcc07e, critical #de8a84, critical-fill #c76b66
 const matrix: { fg: string; min: number; cells: Cell[] }[] = [
   { fg: 'text-primary', min: TEXT, cells: [17.41, 16.29, 14.98, 13.38, 12.89, 11.69] },
   { fg: 'text-secondary', min: TEXT, cells: [8.77, 8.2, 7.55, 6.74, 6.49, 5.89] },
   { fg: 'text-muted', min: TEXT, cells: [6.19, 5.79, 5.33, 4.76, 4.58, { forbidden: 4.16 }] },
   { fg: 'accent', min: TEXT, cells: [10.61, 9.93, 9.14, 8.16, 7.86, 7.13] },
-  { fg: 'status-normal', min: TEXT, cells: [9.98, 9.34, 8.59, 7.67, null, null] },
-  { fg: 'status-warning', min: TEXT, cells: [11.49, 10.75, 9.89, 8.83, 8.51, 7.72] },
-  { fg: 'status-critical', min: TEXT, cells: [6.93, 6.49, 5.97, 5.33, 5.14, 4.66] },
+  { fg: 'status-normal', min: TEXT, cells: [9.99, 9.35, 8.6, 7.68, null, null] },
+  { fg: 'status-warning', min: TEXT, cells: [10.85, 10.16, 9.34, 8.34, 8.04, 7.29] },
+  { fg: 'status-critical', min: TEXT, cells: [7.38, 6.9, 6.35, 5.67, 5.46, 4.95] },
   { fg: 'status-offline', min: UI, cells: [4.89, 4.58, 4.21, 3.76, 3.62, 3.29] },
   { fg: 'focus-ring', min: UI, cells: [13.23, 12.38, 11.39, 10.17, null, null] },
   { fg: 'accent-strong', min: UI, cells: [13.23, 12.38, 11.39, 10.17, null, null] },
-  { fg: 'status-critical-fill', min: UI, cells: [5.1, 4.77, 4.39, 3.92, null, null] },
+  { fg: 'status-critical-fill', min: UI, cells: [5.23, 4.89, 4.5, 4.02, null, null] },
   { fg: 'emergency', min: UI, cells: [3.97, 3.72, 3.42, 3.05, null, null] },
   // Яаралтай гарцын неон ногоон (D87): 3D-ийн гарцын хүрээ, сум (UI элемент)
   { fg: 'exit', min: UI, cells: [14.15, 13.24, 12.18, 10.87, null, null] },
@@ -95,16 +96,16 @@ const matrix: { fg: string; min: number; cells: Cell[] }[] = [
 
 /** Дүүргэлт дээрх бичвэр (§8.3 матрицын доорх мөр). */
 const onFill: { fg: string; bg: string; expected: Cell }[] = [
-  { fg: 'on-fill', bg: 'status-warning', expected: 11.49 },
+  { fg: 'on-fill', bg: 'status-warning', expected: 10.85 },
   { fg: 'on-fill', bg: 'accent', expected: 10.61 },
-  { fg: 'on-fill', bg: 'status-normal', expected: 9.98 },
-  { fg: 'on-fill', bg: 'status-critical', expected: 6.93 },
-  { fg: 'on-fill', bg: 'status-critical-fill', expected: 5.1 },
+  { fg: 'on-fill', bg: 'status-normal', expected: 9.99 },
+  { fg: 'on-fill', bg: 'status-critical', expected: 7.38 },
+  { fg: 'on-fill', bg: 'status-critical-fill', expected: 5.23 },
   { fg: 'on-fill', bg: 'status-offline', expected: 4.89 },
   { fg: 'on-emergency', bg: 'emergency', expected: 4.83 },
   // «EXIT» гарцын шошго: неон ногоон дүүргэлт дээр бараан бичвэр (D87)
   { fg: 'on-fill', bg: 'exit', expected: 14.15 },
-  { fg: 'white', bg: 'status-critical-fill', expected: { forbidden: 3.76 } },
+  { fg: 'white', bg: 'status-critical-fill', expected: { forbidden: 3.67 } },
   // §8.3-ын токены хүснэгт: яаралтай мөрөн дээр text-primary ба text-secondary хэрэглэхгүй
   { fg: 'text-primary', bg: 'emergency', expected: { forbidden: 4.38 } },
   { fg: 'text-secondary', bg: 'emergency', expected: { forbidden: 2.21 } },
@@ -115,10 +116,10 @@ const uiPairs: { fg: string; bg: string; expected: number }[] = [
   // Яаралтай мөрөн дээрх товчны focus-ийн хүрээ
   { fg: 'focus-ring', bg: 'emergency', expected: 3.33 },
   // Хандлагын график (D82): өгөгдлийн шугам ба босгын шугам нь 12%-ийн босгын зурвас (surface-1 дээр) дээр
-  { fg: 'accent', bg: 'warning-band@s1', expected: 7.8 },
-  { fg: 'accent', bg: 'critical-band@s1', expected: 8.43 },
-  { fg: 'status-warning', bg: 'warning-band@s1', expected: 8.44 },
-  { fg: 'status-critical', bg: 'critical-band@s1', expected: 5.51 },
+  { fg: 'accent', bg: 'warning-band@s1', expected: 7.83 },
+  { fg: 'accent', bg: 'critical-band@s1', expected: 8.28 },
+  { fg: 'status-warning', bg: 'warning-band@s1', expected: 8.0 },
+  { fg: 'status-critical', bg: 'critical-band@s1', expected: 5.75 },
 ];
 
 /** Графикийн босгын зурвасын тунгалаг байдал (TrendChart.css-тэй ижил, D82) */

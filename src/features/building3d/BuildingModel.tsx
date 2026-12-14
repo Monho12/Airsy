@@ -15,8 +15,7 @@ import {
 } from 'three';
 
 import type { BuildingConfig } from '@/domain/config/building';
-import type { FloorId, HealthStatus, Vec3 } from '@/domain/types';
-import { useLiveStore } from '@/store/liveStore';
+import type { FloorId, Vec3 } from '@/domain/types';
 import { getBuildingConfig } from '@/store/buildingConfig';
 import { useSensorEditorStore } from '@/store/sensorEditorStore';
 import { useUiStore } from '@/store/uiStore';
@@ -33,7 +32,6 @@ import { useOpacityFade } from './fade';
 import type { SceneColors } from './sceneColors';
 import { selectedCeilingY, splitShaftBoxes } from './focusView';
 import { placementPosition } from './sensorEditorPlacement';
-import { parseStatusKey, slabEdgeColor, statusKey, zoneColor, type StatusMaps } from './statusMap';
 import {
   CEILING_SLAB_OPACITY,
   CLICK_DRAG_TOLERANCE_PX,
@@ -139,13 +137,11 @@ function Zone({
   colors,
   floorVisual,
   ceiling,
-  status,
 }: {
   zone: ZoneLayout;
   colors: SceneColors;
   floorVisual: FloorVisualState;
   ceiling: boolean;
-  status: HealthStatus | undefined;
 }) {
   const selected = useZoneSelected(zone.id);
   const hovered = useUiStore((state) => state.hoveredAreaId === zone.id);
@@ -191,7 +187,7 @@ function Zone({
       <planeGeometry args={zone.size} />
       <meshBasicMaterial
         ref={fadeRef}
-        color={zoneColor(colors, status, highlighted)}
+        color={highlighted ? colors.selected : colors.zone}
         transparent
         depthWrite={false}
       />
@@ -210,14 +206,12 @@ function FloorSlab({
   floorBelowId,
   config,
   colors,
-  statuses,
 }: {
   floor: FloorLayout;
   /** Энэ хавтангийн яг доорх давхар (1-р давхарт `null`) */
   floorBelowId: FloorId | null;
   config: BuildingConfig;
   colors: SceneColors;
-  statuses: StatusMaps | null;
 }) {
   const { visual, onClick, onPointerOver, onPointerOut } = useFloorInteraction(floor.id);
   const ceiling = useIsCeilingOfSelected(floorBelowId);
@@ -225,7 +219,18 @@ function FloorSlab({
   // Сонголт (accent) давуу — сонгосон давхар үргэлж танигдана (§8.3).
   const emergencyRole = useEmergencyFloorRole(floor.id, config);
   const { center, size } = floor.slab;
-  const edgeColor = slabEdgeColor(colors, visual, emergencyRole, statuses?.floors[floor.id]);
+  // Давхрын өнгө бүх давхарт ижил (D122: D108-ын төлөвийн өнгийг буцаав — 406c634-ийн схем). Төлөвийг мэдрэгчийн
+  // зангилаа ба давхрын товч харуулна.
+  const edgeColor =
+    visual === 'selected'
+      ? colors.selected
+      : emergencyRole === 'fire'
+        ? colors.status.critical
+        : emergencyRole === 'neighbor'
+          ? colors.status.warning
+          : visual === 'hovered'
+            ? colors.hovered
+            : colors.slabEdge;
   const overlayOpacity = slabOverlayOpacity(visual, ceiling);
 
   return (
@@ -245,14 +250,7 @@ function FloorSlab({
         raycast={visual === 'ghost' ? ignoreRaycast : Mesh.prototype.raycast}
       />
       {floor.zones.map((zone) => (
-        <Zone
-          key={zone.id}
-          zone={zone}
-          colors={colors}
-          floorVisual={visual}
-          ceiling={ceiling}
-          status={statuses?.areas[zone.id]}
-        />
+        <Zone key={zone.id} zone={zone} colors={colors} floorVisual={visual} ceiling={ceiling} />
       ))}
     </group>
   );
@@ -413,9 +411,6 @@ export function BuildingModel({
   const selectedFloorId = useUiStore((state) => state.selectedFloorId);
   const cutY = selectedCeilingY(layout, selectedFloorId);
   const topSelected = selectedFloorId !== null && selectedFloorId === floors.at(-1)?.id;
-  // Төлөв өөрчлөгдсөн үед л дахин зурна (богино түлхүүр — snapshot алхам бүрт биш, §11.3)
-  const key = useLiveStore((state) => statusKey(state.snapshot, config));
-  const statuses = useMemo(() => parseStatusKey(key, config), [key, config]);
   // Тогтвортой лавлагаа — geometry render бүрт дахин үүсэхгүй
   const shaftBoxes = useMemo(
     () => [core, ...layout.evacuationStairs],
@@ -430,7 +425,6 @@ export function BuildingModel({
           floorBelowId={floors[index - 1]?.id ?? null}
           config={config}
           colors={colors}
-          statuses={statuses}
         />
       ))}
       <RoofSlab

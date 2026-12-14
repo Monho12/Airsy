@@ -455,7 +455,7 @@
   padding: 0 2px;
   border-radius: var(--radius-sm);
   background: var(--color-status-critical-fill);
-  color: var(--color-on-emergency);
+  color: var(--color-on-fill);
   font-size: var(--font-size-11);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;

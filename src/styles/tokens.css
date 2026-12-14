@@ -16,16 +16,16 @@
   --color-accent: #22d3ee;
   --color-accent-strong: #67e8f9;
   --color-accent-subtle: rgba(34, 211, 238, 0.12);
-  --color-status-normal: #34d399;
-  --color-status-warning: #fbbf24;
-  --color-status-critical: #f87171;
-  --color-status-critical-fill: #ef4444;
+  --color-status-normal: #7ccba5;
+  --color-status-warning: #dcc07e;
+  --color-status-critical: #de8a84;
+  --color-status-critical-fill: #c76b66;
   --color-status-offline: #7a818e;
   --color-emergency: #dc2626;
   --color-on-emergency: #ffffff;
   --color-on-fill: #0d0f13;
   --color-focus-ring: #67e8f9;
-  /* Яаралтай гарцын тэмдэг (D87) — зөвхөн гарцад; «хэвийн» төлөвийн ногооноос (#34d399) тод ялгаатай неон ногоон */
+  /* Яаралтай гарцын тэмдэг (D87) — зөвхөн гарцад; «хэвийн» төлөвийн ногооноос (#7ccba5, D122) тод ялгаатай неон ногоон */
   --color-exit: #39ff14;
 
   /* ---------- Үсгийн хэв (§8.4) ---------- */
