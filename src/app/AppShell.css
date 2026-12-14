@@ -159,6 +159,47 @@
   background: transparent;
 }
 
+/*
+ * Утас (< 768 px, D124): header өмнө нь 5 мөр (~200 px) болж 3D тайзны гуравны нэгийг эзэлдэг байв. Одоо 2 мөр:
+ * 1) AERIS · шууд холболт · «Симуляци»; 2) төлөвийн мөр бүтэн өргөнөөр. Барилгын нэр нүдэнд нуугдана (h1-д үлдэнэ).
+ * DOM-ын дараалал хэвээр (уншигчид өөрчлөгдөхгүй), зөвхөн харагдацын дараалал.
+ */
+@media (max-width: 767px) {
+  .shell-header {
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .shell-header__separator,
+  .shell-header__building {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .shell-header > .realtime-status {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .shell-header__sim {
+    order: 1;
+    margin-left: 0;
+  }
+
+  .shell-header > .status-bar {
+    order: 2;
+    flex-basis: 100%;
+  }
+
+  .sim-toggle {
+    min-height: 36px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sim-toggle--pulse .sim-toggle__dot {
     animation: none;
@@ -187,6 +228,16 @@
   position: absolute;
   inset: 0;
   display: flex;
+  /* 3D доторх HTML шошго (Drei Html) өөрийн z-index-тэй (100 хүртэл, hover карт 16 сая хүртэл). Тусдаа stacking
+     context-гүй бол тэдгээр нь z-index 2-той самбаруудын дээр зурагдаж, нээлттэй самбарыг халхалдаг байв (D124). */
+  isolation: isolate;
+}
+
+/* Самбар доторх dialog (мэдрэгч устгах, өрөөний сценари) z-index 2-той самбарын stacking context-д байдаг тул header
+   (z-index 3) түүний дээр гарч, backdrop-ийн дээгүүр дарагддаг байв. Dialog нээлттэй үед тайзыг header-ээс дээш
+   өргөнө (D124). */
+.shell-stage:has(.ui-dialog__backdrop) {
+  z-index: 4;
 }
 
 .shell-stage__scene > * {
@@ -409,14 +460,21 @@
   min-height: 0;
 }
 
+/*
+ * Табын өргөн агуулгаараа (D124). Өмнө нь тэнцүү 5 багана байсан тул «Төхөөрөмж» (12 px-д 70 px + 8 px зай) 384 px-ийн
+ * самбарт ч 69.6 px-ийн нүдэнд багтахгүй, бичвэр хөрш таб руу давж байв. Одоо илүү зай нь тэнцүү хуваагдана; маш нарийн
+ * дэлгэцэд л таб хэвтээ гүйлгэгдэнэ (хэзээ ч давхцахгүй).
+ */
 .detail-tabs {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: auto;
   grid-auto-flow: column;
   gap: 2px;
   padding: 2px;
+  overflow-x: auto;
   border-radius: var(--radius-md);
   background: var(--color-surface-2);
+  scrollbar-width: none;
 }
 
 .detail-tabs__tab {
@@ -424,7 +482,6 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-width: 0;
   min-height: 32px;
   padding: 0 var(--space-1);
   border: 0;
@@ -481,8 +538,10 @@
     --drawer-handle-width: 32px;
   }
 
+  /* 360 px-ийн утсанд 5 таб 11 px-ээр 286 px — 288 px-ийн самбарт багтана */
   .detail-tabs__tab {
     min-height: 40px;
+    font-size: var(--font-size-11);
   }
 
   .side-drawer__close {
