@@ -28,7 +28,6 @@ const container = document.getElementById('root');
 if (!container) throw new Error('#root элемент олдсонгүй');
 const root = createRoot(container);
 
-let generation = 0;
 let runtime: LocalSimulationRuntime | null = null;
 let synced: SyncedRuntime | null = null;
 let disconnect: (() => void) | null = null;
@@ -51,8 +50,8 @@ const realtime = new RealtimeClient({
 
 /**
  * Тохиргоогоор симуляцийг (дахин) эхлүүлж App-ыг зурна. Дахин ачаалахад (мэдрэгчийн editor, D109) хуучин runtime-ийг
- * зогсоож, шинэ `key`-ээр App-ыг бүхэлд нь дахин mount хийнэ — 3D layout ба selector-ууд шинэ тохиргоог уншина.
- * UI-ийн сонголт (uiStore) хадгалагдана; симуляцийн түүх шинээр эхэлнэ.
+ * зогсооно. App-ыг бүхэлд нь дахин mount ХИЙХГҮЙ (D119): 3D canvas, камер, нээлттэй самбар хэвээр — зөвхөн
+ * тохиргооноос хамаарах хэсгүүд `useConfigGeneration`-ээр шинэчлэгдэнэ. Симуляцийн түүх шинээр эхэлнэ.
  */
 function startBuilding(config: BuildingConfig): void {
   runtime?.stop();
@@ -73,11 +72,11 @@ function startBuilding(config: BuildingConfig): void {
   registerRuntime(synced);
   disconnect = connectRuntime(runtime);
   runtime.start();
-  generation += 1;
 
+  // Анх удаа л шинээр зурна; дараагийн удаа ижил мод — React юуг ч дахин mount хийхгүй
   root.render(
     <StrictMode>
-      <App key={generation} />
+      <App />
     </StrictMode>,
   );
 }

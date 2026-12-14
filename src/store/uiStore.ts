@@ -44,6 +44,9 @@ export interface PendingRoomScenario {
   areaId: AreaId;
 }
 
+/** Баруун самбарын таб (D121): давхар · төхөөрөмж · дохио · түүх · мэдрэгч */
+export type DetailTab = 'floor' | 'devices' | 'alerts' | 'history' | 'sensors';
+
 export interface UiState {
   selectedFloorId: FloorId | null; // 3D ба давхрын жагсаалт хоёулаа уншиж/бичнэ (FR-B4)
   selectedAreaId: AreaId | null; // үргэлж selectedFloorId-д хамаарна
@@ -58,6 +61,10 @@ export interface UiState {
   alertFilter: AlertFilter; // §10.2: шүүлт нь UI төлөв (D83)
   eventFilter: EventFilter;
   pendingRoomScenario: PendingRoomScenario | null;
+  /** Зүүн (давхрын товч) ба баруун (дэлгэрэнгүй) гулсах самбар (D121) — тохиргоо дахин ачаалагдсан ч хадгалагдана */
+  floorDrawerOpen: boolean;
+  detailDrawerOpen: boolean;
+  detailTab: DetailTab;
 }
 
 export interface UiActions {
@@ -76,6 +83,11 @@ export interface UiActions {
   setEventFilter: (patch: Partial<EventFilter>) => void;
   /** Өрөөний сценарийн баталгаажуулалтыг нээх (`null` — хаах) */
   setPendingRoomScenario: (pending: PendingRoomScenario | null) => void;
+  setFloorDrawerOpen: (open: boolean) => void;
+  /** Баруун самбарыг нээнэ; таб өгвөл түүн рүү шилжинэ */
+  openDetailDrawer: (tab?: DetailTab) => void;
+  closeDetailDrawer: () => void;
+  setDetailTab: (tab: DetailTab) => void;
   /**
    * Тохиргоо дахин ачаалагдсаны дараа (D118) устсан давхар/бүсийг заасан сонголт, шүүлтийг цэвэрлэнэ —
    * өгөгдлийн сангаас давхар устахад 3D ба самбарууд байхгүй давхрыг хайхгүй.
@@ -108,6 +120,9 @@ export const initialUiState: UiState & { systemReducedMotion: boolean } = {
   alertFilter: defaultAlertFilter,
   eventFilter: defaultEventFilter,
   pendingRoomScenario: null,
+  floorDrawerOpen: false,
+  detailDrawerOpen: false,
+  detailTab: 'floor',
 };
 
 export const useUiStore = create<UiStore>()((set) => ({
@@ -128,6 +143,15 @@ export const useUiStore = create<UiStore>()((set) => ({
     ),
 
   hoverFloor: (floorId) => set({ hoveredFloorId: floorId }),
+
+  setFloorDrawerOpen: (open) => set({ floorDrawerOpen: open }),
+
+  openDetailDrawer: (tab) =>
+    set((state) => ({ detailDrawerOpen: true, detailTab: tab ?? state.detailTab })),
+
+  closeDetailDrawer: () => set({ detailDrawerOpen: false }),
+
+  setDetailTab: (tab) => set({ detailTab: tab }),
 
   hoverArea: (areaId) => set({ hoveredAreaId: areaId }),
 

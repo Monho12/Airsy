@@ -2,7 +2,7 @@
 // delete; database дээрээс түүний байрлалын хэмжээг авна»). Сонгосон өрөөний 5 хэмжигдэхүүн (§5.3) тус бүрд: байгаа
 // мэдрэгчийг зөөх/устгах, байхгүйг нэмэх. Байрлуулах горимд 3D дээр өрөөний шалан дээр дарна (building3d →
 // sensorEditorStore.placeAt). Өөрчлөлт серверт хадгалагдсаны дараа тохиргоо дахин ачаалагдана (reloadBuilding).
-// Анхдагчаар хаалттай (aria-expanded товч) — ердийн хяналтын дэлгэцэд засварлах удирдлага харагдахгүй (§8.7).
+// Баруун самбарын «Мэдрэгч» табд л харагдана (D121) — ердийн хяналтын дэлгэцэд засварлах удирдлага харагдахгүй (§8.7).
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { Button, Dialog, Panel } from '@/components/ui';
@@ -108,8 +108,6 @@ export async function runEditorAction(action: () => Promise<void>): Promise<void
 }
 
 export function SensorEditor() {
-  const open = useSensorEditorStore((state) => state.open);
-  const setOpen = useSensorEditorStore((state) => state.setOpen);
   const placement = useSensorEditorStore((state) => state.placement);
   const busy = useSensorEditorStore((state) => state.busy);
   const notice = useSensorEditorStore((state) => state.notice);
@@ -124,8 +122,11 @@ export function SensorEditor() {
   );
   const tokenRef = useRef(token);
   const tokenId = useId();
-  const tokenHintId = useId();
-  const bodyId = useId();
+
+  // Самбар харагдах бүрд серверээс тоон id (засах/устгахад)
+  useEffect(() => {
+    void loadSensorIds();
+  }, []);
 
   // 3D-д дарсан цэгийг (store-ийн өөрчлөлт — гадаад систем) серверт илгээнэ
   useEffect(
@@ -139,133 +140,87 @@ export function SensorEditor() {
     [],
   );
 
-  const toggleOpen = () => {
-    if (!open) void loadSensorIds();
-    setOpen(!open);
-  };
-
   const area = useMemo(() => {
     if (selectedAreaId === null) return undefined;
     return getBuildingConfig().areas[selectedAreaId];
   }, [selectedAreaId]);
 
-  const title = mn.common.regions.sensorEditor;
-  const toggle = (
-    <Button aria-expanded={open} aria-controls={bodyId} onClick={toggleOpen}>
-      {open ? t.toggleClose : t.toggleOpen}
-    </Button>
-  );
-
-  if (!open) {
-    return (
-      <Panel title={title} meta={toggle}>
-        <div id={bodyId} hidden />
-      </Panel>
-    );
-  }
-
   const config = getBuildingConfig();
+  // D121: нэг жагсаалт, мөр бүрт 1–2 тодорхой товч; танилцуулга, координат, давхардсан тайлбаргүй
   return (
-    <Panel title={title} meta={toggle}>
-      <div id={bodyId} className="sensor-editor">
-        <p className="sensor-editor__intro">{t.intro}</p>
-
-        <label className="sensor-editor__token" htmlFor={tokenId}>
-          {t.tokenLabel}
-          <input
-            id={tokenId}
-            type="password"
-            autoComplete="off"
-            value={token}
-            aria-describedby={tokenHintId}
-            onChange={(event) => {
-              setToken(event.target.value);
-              tokenRef.current = event.target.value;
-              writeToken(event.target.value);
-            }}
-          />
-        </label>
-        <p id={tokenHintId} className="sensor-editor__hint">
-          {t.tokenHint}
-        </p>
-        <TelemetryLine />
-
+    <Panel title={area === undefined ? mn.common.regions.sensorEditor : area.name}>
+      <div className="sensor-editor">
         {area === undefined ? (
           <p className="sensor-editor__hint">{t.selectRoom}</p>
         ) : (
-          <>
-            <h3 className="sensor-editor__room">{t.roomTitle(area.name)}</h3>
-            <ul className="sensor-editor__list">
-              {METRICS.map((metric) => {
-                const code = `${area.id}-${metric}`;
-                const sensor = config.sensors[code];
-                const dbId = dbIds[code];
-                const label = sensorLabel(metric);
-                const where =
-                  sensor === undefined
-                    ? t.missing
-                    : sensor.position === undefined
-                      ? t.atMarker
-                      : t.placedAt(
-                          formatNumberMn(sensor.position.x, 1),
-                          formatNumberMn(sensor.position.z, 1),
-                        );
-                const placingThis =
-                  placement !== null &&
-                  placement.areaId === area.id &&
-                  (placement.kind === 'add'
-                    ? placement.metric === metric
-                    : placement.sensorId === code);
-                return (
-                  <li
-                    key={metric}
-                    className={
-                      placingThis
-                        ? 'sensor-editor__item sensor-editor__item--placing'
-                        : 'sensor-editor__item'
-                    }
-                  >
-                    <span className="sensor-editor__metric">{label}</span>
-                    <span className="sensor-editor__where">{where}</span>
-                    <span className="sensor-editor__actions">
-                      {sensor === undefined ? (
+          <ul className="sensor-editor__list">
+            {METRICS.map((metric) => {
+              const code = `${area.id}-${metric}`;
+              const sensor = config.sensors[code];
+              const dbId = dbIds[code];
+              const label = sensorLabel(metric);
+              const where =
+                sensor === undefined
+                  ? t.missing
+                  : sensor.position === undefined
+                    ? t.atMarker
+                    : t.placed;
+              const placingThis =
+                placement !== null &&
+                placement.areaId === area.id &&
+                (placement.kind === 'add'
+                  ? placement.metric === metric
+                  : placement.sensorId === code);
+              return (
+                <li
+                  key={metric}
+                  className={
+                    placingThis
+                      ? 'sensor-editor__item sensor-editor__item--placing'
+                      : 'sensor-editor__item'
+                  }
+                  data-missing={sensor === undefined}
+                >
+                  <span className="sensor-editor__metric">{label}</span>
+                  <span className="sensor-editor__where">{where}</span>
+                  <span className="sensor-editor__actions">
+                    {sensor === undefined ? (
+                      <Button
+                        disabled={busy}
+                        onClick={() => startPlacement({ kind: 'add', areaId: area.id, metric })}
+                      >
+                        {t.add}
+                      </Button>
+                    ) : (
+                      <>
                         <Button
-                          disabled={busy}
-                          onClick={() => startPlacement({ kind: 'add', areaId: area.id, metric })}
+                          disabled={busy || dbId === undefined}
+                          onClick={() =>
+                            dbId !== undefined &&
+                            startPlacement({
+                              kind: 'move',
+                              areaId: area.id,
+                              sensorId: code,
+                              dbId,
+                            })
+                          }
                         >
-                          {t.add}
+                          {t.move}
                         </Button>
-                      ) : (
-                        <>
-                          <Button
-                            disabled={busy || dbId === undefined}
-                            onClick={() =>
-                              dbId !== undefined &&
-                              startPlacement({
-                                kind: 'move',
-                                areaId: area.id,
-                                sensorId: code,
-                                dbId,
-                              })
-                            }
-                          >
-                            {t.move}
-                          </Button>
-                          <Button
-                            className="sensor-editor__remove"
-                            disabled={busy || dbId === undefined}
-                            onClick={() => dbId !== undefined && setPendingDelete({ dbId, metric })}
-                          >
-                            {t.remove}
-                          </Button>
-                        </>
-                      )}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
+                        <Button
+                          className="sensor-editor__remove"
+                          disabled={busy || dbId === undefined}
+                          onClick={() => dbId !== undefined && setPendingDelete({ dbId, metric })}
+                        >
+                          {t.remove}
+                        </Button>
+                      </>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         )}
 
         {placement !== null && (
@@ -289,6 +244,24 @@ export function SensorEditor() {
             {notice.text}
           </p>
         )}
+
+        <div className="sensor-editor__footer">
+          <label className="sensor-editor__token" htmlFor={tokenId} title={t.tokenHint}>
+            {t.tokenLabel}
+            <input
+              id={tokenId}
+              type="password"
+              autoComplete="off"
+              value={token}
+              onChange={(event) => {
+                setToken(event.target.value);
+                tokenRef.current = event.target.value;
+                writeToken(event.target.value);
+              }}
+            />
+          </label>
+          <TelemetryLine />
+        </div>
       </div>
 
       <Dialog

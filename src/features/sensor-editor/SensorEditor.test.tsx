@@ -53,17 +53,16 @@ afterEach(() => {
 async function openEditor() {
   const user = userEvent.setup();
   render(<SensorEditor />);
-  await user.click(screen.getByRole('button', { name: t.toggleOpen }));
   await waitFor(() => expect(useSensorEditorStore.getState().dbIds['F07-A-co2']).toBeDefined());
   return user;
 }
 
 describe('SensorEditor (D109)', () => {
-  it('анхдагчаар хаалттай: засварлах товч ба оролт харагдахгүй', () => {
-    render(<SensorEditor />);
-    const toggle = screen.getByRole('button', { name: t.toggleOpen });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByLabelText(t.tokenLabel)).toBeNull();
+  it('харагдахдаа серверээс тоон id-г ачаална; өрөө сонгоогүй бол засварлах товчгүй (D121)', async () => {
+    await openEditor();
+    expect(fetchMock).toHaveBeenCalledWith(BASE, expect.anything());
+    expect(screen.queryByRole('button', { name: t.move })).toBeNull();
+    expect(screen.getByLabelText(t.tokenLabel)).toBeInTheDocument();
   });
 
   it('өрөө сонгоогүй бол заавар; сонгосон өрөөний 5 хэмжигдэхүүн', async () => {

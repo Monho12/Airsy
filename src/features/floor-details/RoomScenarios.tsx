@@ -1,4 +1,5 @@
-// Өрөөний сценарийн товчнууд (С7, D93) — «Сонгосон давхар» самбарын өрөөний мөр задрахад гарна. Эхлүүлэх дүрэм
+// Өрөөний сценарийн товчнууд (С7, D93) — «Давхар» табын сонгосон өрөөний хэсэгт гарна. Тайлбар нь товчны
+// title-д (D121: самбар гүйлгэлтгүй, нягт). Эхлүүлэх дүрэм
 // сценарийн самбартай ижил (§7.1, D81): өөр сценари эсвэл яаралтай байдал идэвхтэй бол баталгаажуулалтын dialog
 // (`RoomScenarioConfirm`, uiStore-оор — 3D шошгоны товчтой нэг dialog, D99). Гал/утааны сценари энд байхгүй (§6.9, D7).
 import { useMemo, useState } from 'react';
@@ -45,7 +46,6 @@ export function RoomScenarios({ area }: { area: Area }) {
             >
               {option.name}
             </Button>
-            <span className="floor-details__room-scenario-description">{option.description}</span>
           </li>
         ))}
       </ul>

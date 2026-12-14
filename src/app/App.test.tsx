@@ -1,15 +1,16 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildingConfig } from '@/test/domain/building';
+import { METRICS } from '@/domain/config/building';
 import { metricSpecs } from '@/domain/config/thresholds';
-import { floorLabelMn, formatMetricValueMn, mn } from '@/domain/i18n/mn';
+import { floorLabelMn, formatNumberMn, mn } from '@/domain/i18n/mn';
 import type { Alert, LiveSnapshot } from '@/domain/types';
 import { applySnapshot } from '@/store/adapter';
 import { initialLiveState, useLiveStore } from '@/store/liveStore';
 import { createMockSnapshot, MOCK_SAMPLE } from '@/store/mockSnapshot';
-import { initialUiState, useUiStore } from '@/store/uiStore';
+import { initialUiState, useUiStore, type DetailTab } from '@/store/uiStore';
 
 import { App } from './App';
 
@@ -30,6 +31,9 @@ const floorOption = (level: number) =>
     name: new RegExp(`^${floorLabelMn(level)}`),
   });
 
+/** Баруун самбарыг тухайн табтай нээнэ (шудрах ба бариулын товч хоёулаа энэ үйлдлийг дууддаг) */
+const showTab = (tab: DetailTab) => act(() => useUiStore.getState().openDetailDrawer(tab));
+
 function renderWith(snapshot: LiveSnapshot = createMockSnapshot()) {
   applySnapshot(snapshot);
   return { user: userEvent.setup(), ...render(<App />) };
@@ -45,21 +49,60 @@ describe('App shell (smoke)', () => {
     expect(toggle).toHaveAccessibleDescription(mn.common.simulationBadgeDescription);
   });
 
-  it('§8.2-ын бүх хэсэг шошготой region болж зурагдана', () => {
+  it('3D ба давхрын жагсаалт үргэлж, бусад хэсэг баруун самбарын табаар шошготой region болж зурагдана (D121)', () => {
     renderWith();
-    for (const label of Object.values(mn.common.regions)) {
-      expect(region(label)).toBeInTheDocument();
+    const r = mn.common.regions;
+    expect(region(r.building3d)).toBeInTheDocument();
+    expect(region(r.floorList)).toBeInTheDocument();
+    expect(region(r.scenarios)).toBeInTheDocument();
+    const byTab: [DetailTab, string[]][] = [
+      ['floor', [r.floorDetails]],
+      ['devices', [r.devices]],
+      ['alerts', [r.alerts]],
+      ['history', [r.trends, r.events]],
+      ['sensors', [r.sensorEditor]],
+    ];
+    for (const [tab, labels] of byTab) {
+      showTab(tab);
+      for (const label of labels) expect(region(label)).toBeInTheDocument();
     }
+  });
+
+  it('3D гол харагдац: хоёр самбар анхдагчаар хаалттай (inert), ирмэгийн бариулаар нээгдэж Esc-ээр хаагдана', async () => {
+    const { user } = renderWith();
+    const floors = screen.getByRole('button', { name: mn.common.drawer.floors });
+    const details = screen.getByRole('button', { name: mn.common.drawer.details });
+    expect(floors).toHaveAttribute('aria-expanded', 'false');
+    expect(details).toHaveAttribute('aria-expanded', 'false');
+    const floorPanel = document.getElementById(floors.getAttribute('aria-controls')!)!;
+    expect(floorPanel).toHaveAttribute('inert');
+
+    await user.click(floors);
+    expect(floors).toHaveAttribute('aria-expanded', 'true');
+    expect(floorPanel).not.toHaveAttribute('inert');
+    floorOption(3).focus();
+    await user.keyboard('{Escape}');
+    expect(floors).toHaveAttribute('aria-expanded', 'false');
+    expect(floors).toHaveFocus();
   });
 
   it('товч, холбоос, оролт байхгүй — Phase 2-т төлөв өөрчлөх удирдлага хориотой (§8.7, §13)', () => {
     renderWith();
     // Зөвхөн шүүлтийн нээгддэг хэсгийн товч (D101) ба харагдацын toggle («Зөвхөн энэ давхар», D108) — локал UI,
     // симуляцид нөлөөлөхгүй
+    // Мөн самбарын бариул (aria-expanded) ба «… хаах» товч — зөвхөн харагдацын удирдлага (D121)
+    const closeNames = [mn.common.drawer.floors, mn.common.drawer.details].map((label) =>
+      mn.common.drawer.close(label),
+    );
     expect(
       screen
         .queryAllByRole('button')
-        .filter((b) => !b.hasAttribute('aria-expanded') && !b.hasAttribute('aria-pressed')),
+        .filter(
+          (b) =>
+            !b.hasAttribute('aria-expanded') &&
+            !b.hasAttribute('aria-pressed') &&
+            !closeNames.includes(b.getAttribute('aria-label') ?? b.textContent ?? ''),
+        ),
     ).toHaveLength(0);
     expect(screen.queryAllByRole('link')).toHaveLength(0);
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);
@@ -82,23 +125,27 @@ describe('Dashboard — ачаалж буй ба хоосон төлөв (§8.7)
   it('дохио ба үйл явдал байхгүй бол хоосон мессеж', () => {
     const snapshot = createMockSnapshot();
     renderWith({ ...snapshot, alerts: { active: [], recentResolved: [] }, events: [] });
+    showTab('alerts');
     expect(within(region(mn.common.regions.alerts)).getByText(mn.alerts.emptyActive)).toBeVisible();
+    showTab('history');
     expect(within(region(mn.common.regions.events)).getByText(mn.events.empty)).toBeVisible();
   });
 
   it('давхар сонгоогүй үед дэлгэрэнгүй ба төхөөрөмж зааварчилгаа харуулна', () => {
     renderWith();
+    showTab('floor');
     expect(
       within(region(mn.common.regions.floorDetails)).getByText(mn.common.noFloorSelected),
     ).toBeVisible();
-    expect(
-      within(region(mn.common.regions.devices)).getByText(mn.common.noFloorSelected),
-    ).toBeVisible();
     // Хоосон биш: гадна цаг агаарын станц (D100)
     expect(
-      within(region(mn.common.regions.floorDetails)).getByRole('region', {
+      within(region(mn.common.regions.floorDetails)).getByRole('rowheader', {
         name: mn.common.outdoorStation,
       }),
+    ).toBeVisible();
+    showTab('devices');
+    expect(
+      within(region(mn.common.regions.devices)).getByText(mn.common.noFloorSelected),
     ).toBeVisible();
   });
 });
@@ -129,16 +176,19 @@ describe('Dashboard — жишээ snapshot-оор', () => {
     expect(options.at(-1)).toHaveAccessibleName(new RegExp(`^${floorLabelMn(1)}`));
   });
 
-  it('өөр давхар сонгоход дэлгэрэнгүй шинэчлэгдэнэ', async () => {
+  it('давхар сонгоход баруун самбар «Давхар» табаар нээгдэж, өөр давхар сонгоход шинэчлэгдэнэ', async () => {
     const { user } = renderWith();
-    const details = region(mn.common.regions.floorDetails);
+    expect(useUiStore.getState().detailDrawerOpen).toBe(false);
 
     await user.click(floorOption(2));
+    expect(useUiStore.getState().detailDrawerOpen).toBe(true);
+    expect(useUiStore.getState().detailTab).toBe('floor');
+    const details = region(mn.common.regions.floorDetails);
     expect(floorOption(2)).toHaveAttribute('aria-selected', 'true');
     expect(within(details).getByRole('heading', { level: 3 })).toHaveTextContent(
       `${floorLabelMn(2)} · ${buildingConfig.floors.F02!.name}`,
     );
-    const co2 = formatMetricValueMn(MOCK_SAMPLE.warningValue, 'ppm', metricSpecs.co2.decimals);
+    const co2 = formatNumberMn(MOCK_SAMPLE.warningValue, metricSpecs.co2.decimals);
     expect(within(details).getByText(co2)).toBeVisible();
 
     await user.click(floorOption(7));
@@ -150,23 +200,34 @@ describe('Dashboard — жишээ snapshot-оор', () => {
   it('холболтгүй мэдрэгч «Өгөгдөлгүй» гэж харагдана, хэзээ ч 0 биш (FR-M5)', async () => {
     const { user } = renderWith();
     await user.click(floorOption(4));
-    const areaA = within(region(mn.common.regions.floorDetails)).getByRole('region', {
-      name: buildingConfig.areas['F04-A']!.name,
-    });
-    const co2 = within(areaA).getByText(mn.metrics.label.co2).closest('[data-status]')!;
+    const details = region(mn.common.regions.floorDetails);
+    const name = buildingConfig.areas['F04-A']!.name;
+    const row = within(details)
+      .getByRole('button', { name: (accessible) => accessible === name })
+      .closest('tr')!;
+    const co2 = within(row).getAllByRole('cell')[METRICS.indexOf('co2')]!;
     expect(co2).toHaveAttribute('data-status', 'offline');
     expect(co2).toHaveTextContent(mn.common.noData);
-    expect(co2).toHaveTextContent(mn.common.lastValue);
-    expect(co2).not.toHaveTextContent(/(^|\D)0 ppm/);
+    // Сүүлийн зөв утга алга болохгүй — нүдний title-д
+    expect(co2.getAttribute('title')).toContain(mn.common.lastValue);
+    expect(co2).not.toHaveTextContent(/(^|\D)0($|\D)/);
   });
 
   it('гараар давхар сонгоно: ↑/↓, Home/End (§8.8)', async () => {
     const { user } = renderWith();
     const top = buildingConfig.building.floorIds.length;
 
-    // Эхний Tab — header-ийн «Симуляци» товч (D116), дараа нь давхрын товч
+    // Эхний Tab — header-ийн «Симуляци» товч (D116), дараа нь давхрын самбарын бариул (D121). Хаалттай самбар
+    // inert — Tab-аар орохгүй; Enter-ээр нээгээд «хаах» товчны дараа давхрын товч
     await user.tab();
     expect(document.activeElement).toHaveAttribute('aria-expanded', 'false');
+    await user.tab();
+    expect(document.activeElement).toHaveAccessibleName(mn.common.drawer.floors);
+    await user.keyboard('{Enter}');
+    await user.tab();
+    expect(document.activeElement).toHaveAccessibleName(
+      mn.common.drawer.close(mn.common.drawer.floors),
+    );
     await user.tab();
     expect(floorOption(top)).toHaveFocus();
 
@@ -196,6 +257,7 @@ describe('Dashboard — жишээ snapshot-оор', () => {
   it('сонгосон давхрын төхөөрөмж SF → EF → OAD дарааллаар, Монгол шошготой; runtime-гүй үед удирдлагагүй', async () => {
     const { user } = renderWith();
     await user.click(floorOption(2));
+    await user.click(screen.getByRole('tab', { name: mn.common.detailTabs.devices }));
     const devices = region(mn.common.regions.devices);
     const items = within(devices).getAllByRole('listitem');
     expect(items.map((item) => item.getAttribute('data-device-kind'))).toEqual([
@@ -228,6 +290,7 @@ describe('Dashboard — жишээ snapshot-оор', () => {
       ...snapshot,
       alerts: { ...snapshot.alerts, active: [...snapshot.alerts.active, critical] },
     });
+    showTab('alerts');
     const items = within(region(mn.common.regions.alerts)).getAllByRole('listitem');
     expect(items).toHaveLength(snapshot.alerts.active.length + 1);
     expect(items[0]).toHaveTextContent(critical.title);
@@ -238,6 +301,7 @@ describe('Dashboard — жишээ snapshot-оор', () => {
   it('үйл явдал шинэ нь эхэнд, Монгол төрлийн шошготой', () => {
     const snapshot = createMockSnapshot();
     renderWith(snapshot);
+    showTab('history');
     const items = within(region(mn.common.regions.events)).getAllByRole('listitem');
     expect(items).toHaveLength(snapshot.events.length);
     const newest = snapshot.events.at(-1)!;

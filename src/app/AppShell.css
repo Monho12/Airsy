@@ -1,19 +1,21 @@
 /*
- * App shell layout (CLAUDE.md §8.2). Өнгө, зай, үсгийн хэв, хэлбэр нь tokens.css-ийн хувьсагчаас.
- * Layout-ийн хэмжээ (баганын өргөн 200/360px, мөрийн доод өндөр, 3D хэсгийн vh) энэ файлд тогтмол —
- * эдгээр нь §8.4-ийн токен биш, зөвхөн энэ shell-ийн бүтцэд хамаарна.
+ * App shell layout (D121). Дээд мөрийн доорх бүх талбай 3D барилга; давхрын жагсаалт (зүүн) ба дэлгэрэнгүй (баруун)
+ * нь захаас шудрахад эсвэл бариулыг дарахад гарч ирэх самбарууд. Хуудас өөрөө гүйлгэгдэхгүй. Өнгө, зай, хэлбэр
+ * tokens.css-ээс; самбарын өргөн энэ shell-ийн бүтцэд л хамаарна.
  */
 
 .shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
-/* Гол хэсэг үлдсэн өндрийг эзэлнэ (дээд мөр ба яаралтай мөрийн доор) */
-.shell > .shell-main {
-  flex: 1 0 auto;
+.shell-top {
+  flex: none;
+  position: relative;
+  z-index: 3;
 }
 
 /* ---------- Дээд төлөвийн мөр ---------- */
@@ -168,62 +170,331 @@
   }
 }
 
-/* ---------- Гол layout ---------- */
-.shell-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  min-width: 0;
-}
+/* ---------- 3D тайз ба шудрах самбарууд (D121) ---------- */
+.shell-stage {
+  --drawer-left-width: 112px;
+  --drawer-right-width: min(384px, calc(100vw - 48px));
+  --drawer-handle-width: 28px;
+  --drawer-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
-/* Дээд ба доод хэсгийн grid (D85). Утас (< 768 px): нэг багана (табтай бүтэц Phase 7-д, §8.2) */
-.shell-grid {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.shell-region {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-  min-height: 96px;
-  padding: var(--space-4);
-  background: var(--color-surface-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-}
-
-.shell-region--building3d {
-  min-height: 40vh;
-}
-
-/* Хэрэгжсэн самбарын grid-ийн байрлал (самбарын загвар components/ui-ийн Panel-д) */
-.shell-slot {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.shell-slot > * {
+  position: relative;
   flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.shell-region__title {
+.shell-stage__scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.shell-stage__scene > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 3D самбар хүрээгүй, тайзыг бүхэлд нь эзэлнэ */
+.shell-stage__scene .building3d-region {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.shell-stage__scene .building3d-fallback {
+  padding: var(--space-6);
+}
+
+/* Хаалттай самбар тайзаас гадна байна; бариул ба захын шудрах зурвас хайрцгийн гадна талд — дэлгэцийн захад үлдэнэ */
+.side-drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  transition: transform var(--motion-slow) var(--drawer-ease);
+}
+
+.side-drawer--left {
+  left: 0;
+  width: var(--drawer-left-width);
+  transform: translateX(-100%);
+}
+
+.side-drawer--right {
+  right: 0;
+  width: var(--drawer-right-width);
+  transform: translateX(100%);
+}
+
+.side-drawer[data-open='true'] {
+  transform: none;
+}
+
+.side-drawer__edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  touch-action: none;
+}
+
+.side-drawer--left .side-drawer__edge {
+  left: 100%;
+}
+
+.side-drawer--right .side-drawer__edge {
+  right: 100%;
+}
+
+.side-drawer__handle {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-1);
+  width: var(--drawer-handle-width);
+  min-height: 72px;
+  padding: var(--space-2) 0;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-1);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  translate: 0 -50%;
+  touch-action: none;
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+
+.side-drawer--left .side-drawer__handle {
+  left: 100%;
+  border-left: 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.side-drawer--right .side-drawer__handle {
+  right: 100%;
+  border-right: 0;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.side-drawer__handle:hover,
+.side-drawer__handle[aria-expanded='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-text-primary);
+}
+
+/* Асуудалтай давхрын тоо: бариул дээр — самбар хаалттай ч харагдана */
+.side-drawer__badge {
+  min-width: 1.125rem;
+  padding: 0 2px;
+  border-radius: var(--radius-sm);
+  background: var(--color-status-warning);
+  color: var(--color-on-fill);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.side-drawer__panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--color-surface-1);
+  touch-action: pan-y;
+}
+
+.side-drawer--left .side-drawer__panel {
+  border-right: 1px solid var(--color-border);
+}
+
+.side-drawer--right .side-drawer__panel {
+  border-left: 1px solid var(--color-border);
+}
+
+.side-drawer[data-open='true'] .side-drawer__panel {
+  box-shadow: 0 0 32px rgb(0 0 0 / 0.45);
+}
+
+.side-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+}
+
+.side-drawer__title {
+  min-width: 0;
+  overflow: hidden;
   color: var(--color-text-secondary);
   font-size: var(--font-size-11);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--letter-spacing-label);
+  text-overflow: ellipsis;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
-.shell-region__note {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-13);
+.side-drawer__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.side-drawer__close:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text-primary);
+}
+
+.side-drawer__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.side-drawer--left .side-drawer__body {
+  padding-inline: var(--space-2);
+}
+
+/* Самбар доторх Panel: хүрээгүй; гарчиг нь самбарын толгой/табтай давхцах тул нүдэнд нуугдана (дэлгэц уншигчид үлдэнэ) */
+.side-drawer__body .ui-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.side-drawer__body .ui-panel__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.side-drawer__body .ui-panel__header:has(> .ui-panel__title:only-child) {
+  position: absolute;
+}
+
+.side-drawer--left .floor-list {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* ---------- Дэлгэрэнгүйн табууд ---------- */
+.detail-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.detail-tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.detail-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: calc(var(--radius-md) - 2px);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard);
+}
+
+.detail-tabs__tab:hover {
+  color: var(--color-text-primary);
+}
+
+.detail-tabs__tab[aria-selected='true'] {
+  background: var(--color-surface-3);
+  color: var(--color-text-primary);
+}
+
+.detail-tabs__count {
+  min-width: 1rem;
+  padding: 0 2px;
+  border-radius: var(--radius-sm);
+  background: var(--color-status-critical-fill);
+  color: var(--color-on-emergency);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Табын агуулга өндөрт багтахаар төлөвлөгдсөн; маш намхан дэлгэцэд л дотроо гүйлгэнэ (тасарч алга болохгүй) */
+.detail-panel__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+@media (max-width: 767px) {
+  .shell-stage {
+    --drawer-left-width: 104px;
+    --drawer-handle-width: 32px;
+  }
+
+  .detail-tabs__tab {
+    min-height: 40px;
+  }
+
+  .side-drawer__close {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-drawer {
+    transition: none;
+  }
 }
 
 /* ---------- 3D барилгын хэсэг (§8.6, D57) ---------- */
@@ -295,6 +566,12 @@
   }
 }
 
+/* Утсан дээр 3D-ийг гараар ачаалах товчтой төлөв (D52) — тайзны төвд */
+.shell-stage__scene .ui-panel:has(> .ui-panel__body > .building3d-fallback) {
+  display: grid;
+  place-content: center;
+}
+
 /* 3D хэсгийн товч: «Дахин оролдох» ба «3D ачаалах» (орлуулалтад) — бодит үйлдэлтэй (§8.7).
    Focus-ийн хүрээ globals.css-ээс. */
 .shell-button {
@@ -318,231 +595,6 @@
   .shell-button {
     min-height: 36px;
   }
-}
-
-/* Таблет (768–1279 px): 3D дээд хэсэгт (~55vh), самбарууд доор хоёр баганаар (§8.2) */
-@media (min-width: 768px) {
-  .shell-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .shell-grid--top {
-    grid-template-areas:
-      'building3d building3d'
-      'floorList floorList'
-      'floorDetails devices'
-      'alerts alerts';
-  }
-
-  .shell-grid--bottom {
-    grid-template-areas:
-      'trends events'
-      'sensorEditor sensorEditor';
-  }
-
-  /*
-   * Таблет ба desktop (график | үйл явдал хажуу хажуудаа, D85): үйл явдлын самбар мөрийн өндрийг тогтоохгүй
-   * (`contain: size`) — өндрийг график тогтооно, самбар дотроо гүйлгэнэ. Доод хязгаар нь график хараахан
-   * ачаалагдаагүй үед ч уншигдахуйц байлгана.
-   */
-  .shell-slot.shell-region--events {
-    contain: size;
-    min-height: 24rem;
-  }
-
-  .shell-region--events .ui-panel__body {
-    overscroll-behavior: contain;
-    scrollbar-color: var(--color-border-strong) transparent;
-  }
-
-  .shell-region--building3d {
-    min-height: 55vh;
-  }
-}
-
-/*
- * Desktop (≥ 1280 px; §8.2, D85): давхрын жагсаалт + 3D гол хэсэг, баруун самбар; доор нь график | үйл явдал, хамгийн
- * доор сценари бүтэн өргөнөөр. Дээд хэсэг (төлөвийн мөр + яаралтай мөр) sticky; давхрын жагсаалт ба 3D мөн sticky —
- * баруун баганыг гүйлгэхэд харагдсаар, самбар доошоо сунаж хоосон хүрээ үүсгэхгүй.
- */
-@media (min-width: 1280px) {
-  .shell {
-    /* Sticky хэсгийн өндөр: дэлгэц − дээд хэсэг (AppShell.tsx хэмжинэ) − grid-ийн дээд/доод зай */
-    --shell-pane-height: calc(100dvh - var(--shell-top-height, 0px) - 2 * var(--space-3));
-  }
-
-  .shell-top {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-
-  .shell-grid--top {
-    grid-template-columns: 80px minmax(0, 1fr) 360px;
-    grid-template-rows: repeat(3, minmax(120px, auto));
-    grid-template-areas:
-      'floorList building3d floorDetails'
-      'floorList building3d devices'
-      'floorList building3d alerts';
-  }
-
-  /* График 3D-ийн өргөнтэй (жагсаалт + 3D), үйл явдал баруун баганатай ижил өргөн */
-  .shell-grid--bottom {
-    grid-template-columns: minmax(0, 1fr) 360px;
-    grid-template-rows: minmax(96px, auto) auto;
-    grid-template-areas:
-      'trends events'
-      'sensorEditor sensorEditor';
-  }
-
-  .shell-slot.shell-region--floorList,
-  .shell-slot.shell-region--building3d {
-    position: sticky;
-    top: calc(var(--shell-top-height, 0px) + var(--space-3));
-    align-self: start;
-    min-height: 0;
-  }
-
-  /* Давхрын жагсаалт: самбар дэлгэцийн өндөрт, жагсаалт дотроо гүйлгэнэ */
-  .shell-slot.shell-region--floorList {
-    height: var(--shell-pane-height);
-  }
-
-  .shell-region--floorList .ui-panel__body {
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-
-  /* Нарийн баганад самбарын дотоод зай багасна — товч 40 px + focus-ийн цагираг */
-  .shell-region--floorList .ui-panel {
-    padding-inline: var(--space-2);
-  }
-
-  .shell-region--floorList .ui-panel__header {
-    justify-content: center;
-  }
-
-  .shell-region--floorList .floor-list {
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-
-  .shell-region--building3d {
-    min-height: 0;
-  }
-
-  /* 3D горимд canvas дэлгэцийн өндөрт; орлуулах тайлбар өөрийн өндрөөрөө */
-  .shell-region--building3d .building3d-region {
-    height: var(--shell-pane-height);
-  }
-}
-
-@media (min-width: 768px) {
-  .shell-region--building3d {
-    grid-area: building3d;
-  }
-  .shell-region--floorList {
-    grid-area: floorList;
-  }
-  .shell-region--floorDetails {
-    grid-area: floorDetails;
-  }
-  .shell-region--devices {
-    grid-area: devices;
-  }
-  .shell-region--alerts {
-    grid-area: alerts;
-  }
-  .shell-region--trends {
-    grid-area: trends;
-  }
-  .shell-region--events {
-    grid-area: events;
-  }
-  .shell-region--sensorEditor {
-    grid-area: sensorEditor;
-  }
-}
-
-/* ---------- Утасны табтай бүтэц (< 768 px; §8.2, D52, Phase 7b) ---------- */
-/* Табын мөр гүйлгэхэд дээр бэхлэгдэнэ; 3 таб тэнцүү өргөнтэй, хэвтээ гүйлгэлтгүй */
-.phone-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-1);
-  padding: var(--space-1);
-  background: var(--color-surface-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-}
-
-.phone-tabs__tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  min-width: 0;
-  min-height: 44px;
-  padding: var(--space-2) var(--space-1);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font: inherit;
-  font-size: var(--font-size-13);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  overflow-wrap: anywhere;
-  transition:
-    background-color var(--motion-fast) var(--ease-standard),
-    color var(--motion-fast) var(--ease-standard);
-}
-
-/* Сонгосон таб: accent хүрээ + subtle дэвсгэр (§8.3 — сонголт accent-аар; бичвэр primary 12.89:1) */
-.phone-tabs__tab[aria-selected='true'] {
-  border-color: var(--color-accent);
-  background: var(--color-accent-subtle);
-  color: var(--color-text-primary);
-}
-
-/* Дохионы тоо: accent дүүргэлт дээр on-fill бичвэр (10.61:1) */
-.phone-tabs__count {
-  min-width: 1.25rem;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--color-accent);
-  color: var(--color-on-fill);
-  font-size: var(--font-size-11);
-  font-weight: var(--font-weight-semibold);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.phone-tabs__panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.phone-tabs__panel[hidden] {
-  display: none;
-}
-
-/*
- * Утсан дээр ачаалсан 3D: tabpanel нь flex багана тул самбарын өндөр тодорхой бус — canvas-ийн хайрцагт тодорхой
- * өндөр өгнө (эс тэгвэл R3F-ийн canvas 150 px-ийн анхдагч өндөрт үлддэг).
- */
-.phone-tabs__panel .shell-region--building3d {
-  min-height: 0;
-}
-
-.phone-tabs__panel .building3d {
-  height: 50vh;
-  min-height: 260px;
 }
 
 /* ---------- Самбарын алдааны төлөв (§8.7, Phase 7c) ---------- */

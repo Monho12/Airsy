@@ -4,8 +4,9 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 
 import type { BuildingConfig } from '@/domain/config/building';
+import { floorAirflowFraction } from '@/domain/config/airflow';
 import { fanAirflow } from '@/domain/config/control';
-import type { FanLevel, FloorId, LiveSnapshot, Vec3 } from '@/domain/types';
+import type { FanLevel, FloorId, LiveSnapshot, SimTimeMs, Vec3 } from '@/domain/types';
 
 import type { BuildingLayout } from './layout';
 
@@ -283,19 +284,16 @@ export function createStreamlineData(
 }
 
 /**
- * Давхрын агаарын урсгалын коэффициент: SF ба EF-ийн их нь (§5.7). Аль нэг нь ажиллаж байвал урсгал харагдана
- * (жишээ нь яаралтай байдлын үед галтай давхарт SF OFF, EF BOOST). Төлөв мэдэгдэхгүй бол 0 — таамаглахгүй.
+ * Давхрын агаарын урсгал 0–1 (D120): синтетик м³/ц урсгалыг сэнсний нэрлэсэн урсгалд харьцуулсан хувь (≈ сувган дахь
+ * агаарын хурд). Урсгал өөрчлөгдөх бүрд (сэнсний түвшин, хэмжилтийн хэлбэлзэл) шугамын тоо, тод байдал, хурд дагаж
+ * өөрчлөгдөнө. Аль нэг сэнс ажиллаж байвал урсгал харагдана (жишээ нь яаралтай үед SF OFF, EF BOOST).
+ * Төлөв мэдэгдэхгүй бол 0 — таамаглахгүй.
  */
 export function floorAirflow(
   devices: LiveSnapshot['devices'] | null,
   config: BuildingConfig,
   floorId: FloorId,
+  simTime: SimTimeMs = 0,
 ): number {
-  let airflow = 0;
-  for (const deviceId of config.floors[floorId]?.deviceIds ?? []) {
-    const state = devices?.[deviceId]?.state;
-    if (state === undefined || state.kind === 'outdoor_air_damper') continue;
-    airflow = Math.max(airflow, fanAirflow[state.level]);
-  }
-  return airflow;
+  return floorAirflowFraction(config, devices, floorId, simTime);
 }
