@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildingConfig } from '@/test/domain/building';
-import type { Alert, LiveSnapshot, SystemEvent } from '@/domain/types';
+import type { Alert, LiveSnapshot } from '@/domain/types';
 
 import { createMockSnapshot, MOCK_SAMPLE } from './mockSnapshot';
 import {
-  RECENT_EVENT_LIMIT,
   selectActiveAlerts,
   selectAreaSummary,
   selectEmergency,
@@ -14,7 +13,6 @@ import {
   selectFloorSummary,
   selectOutdoorConditions,
   scenarioFocusFloorId,
-  selectRecentEvents,
   selectScenarioPanel,
   selectStatusBar,
   selectTrendChart,
@@ -252,24 +250,6 @@ describe('selectActiveAlerts', () => {
     const before = [...snapshot.alerts.active];
     selectActiveAlerts(snapshot);
     expect(snapshot.alerts.active).toEqual(before);
-  });
-});
-
-describe('selectRecentEvents (§11.4)', () => {
-  it('шинэ нь эхэнд', () => {
-    expect(selectRecentEvents(snapshot).map((e) => e.seq)).toEqual([4, 3, 2, 1]);
-  });
-
-  it('хязгаартай; 0 бол хоосон', () => {
-    const many: SystemEvent[] = Array.from({ length: 120 }, (_, i) => ({
-      ...snapshot.events[0]!,
-      id: `E-${i}`,
-      seq: i + 1,
-    }));
-    const result = selectRecentEvents({ ...snapshot, events: many });
-    expect(result).toHaveLength(RECENT_EVENT_LIMIT);
-    expect(result[0]!.seq).toBe(120);
-    expect(selectRecentEvents(snapshot, 0)).toEqual([]);
   });
 });
 

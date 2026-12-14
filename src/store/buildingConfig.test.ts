@@ -6,7 +6,6 @@ import { buildingConfig } from '@/test/domain/building';
 
 import {
   getBuildingConfig,
-  getConfigGeneration,
   setBuildingConfig,
   useBuildingConfig,
   useConfigGeneration,
@@ -26,6 +25,5 @@ describe('buildingConfig store (D119)', () => {
     expect(result.current.config).toBe(next);
     expect(result.current.generation).toBe(before + 1);
     expect(getBuildingConfig()).toBe(next);
-    expect(getConfigGeneration()).toBe(before + 1);
   });
 });

@@ -11,7 +11,6 @@ import {
   floorFocusPose,
   floorFocusTarget,
   FOCUS_ELEVATION_DEG,
-  focusPose,
   settleDistance,
   stepCamera,
   type CameraPose,
@@ -59,24 +58,12 @@ describe('сонгосон давхарт төвлөрөх (§8.5)', () => {
     }
     expect(floorFocusTarget(layout, 'F99')).toBeNull();
   });
-
-  it('хэрэглэгчийн эргэлт/ойртуулалтыг хадгалж зөвхөн зорилтыг зөөнө', () => {
-    const current: CameraPose = {
-      position: { x: 30, y: 50, z: 10 },
-      target: { x: 0, y: 20, z: 0 },
-    };
-    const goal = focusPose(current, { x: 0, y: 5, z: 0 });
-    expect(goal.target).toEqual({ x: 0, y: 5, z: 0 });
-    expect(goal.position).toEqual({ x: 30, y: 35, z: 10 });
-    expect(length(goal.position, goal.target)).toBeCloseTo(
-      length(current.position, current.target),
-    );
-  });
 });
 
 describe('зөөлөн шилжилт (§8.5: 600–900 ms)', () => {
   const start = defaultCameraPose(layout);
-  const goal = focusPose(start, floorFocusTarget(layout, 'F02')!);
+  // CameraRig-тэй ижил: давхарт төвлөрөх харагдац (D88)
+  const goal = floorFocusPose(start, layout, 'F02')!;
 
   /** `fps`-ээр хэдэн секундэд дуусахыг тооцно (CameraRig-ийн адил: босгыг эхэнд нэг удаа) */
   function settleTime(from: CameraPose, to: CameraPose, fps = 60) {
@@ -96,7 +83,7 @@ describe('зөөлөн шилжилт (§8.5: 600–900 ms)', () => {
     ['F06 (ойр)', 'F06'],
     ['F12 (дээд)', 'F12'],
   ])('%s: зайнаас үл хамааран 600–900 ms-д хүрч, яг зорилт дээр зогсоно', (_, floorId) => {
-    const to = focusPose(start, floorFocusTarget(layout, floorId)!);
+    const to = floorFocusPose(start, layout, floorId)!;
     const { t, pose } = settleTime(start, to);
     expect(t).toBeGreaterThanOrEqual(0.6);
     expect(t).toBeLessThanOrEqual(0.9);

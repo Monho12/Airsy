@@ -271,15 +271,6 @@ export function selectActiveAlerts(snapshot: LiveSnapshot): Alert[] {
   );
 }
 
-/** Сүүлийн үйл явдлууд — шинэ нь эхэнд, хязгаартай (§11.4). snapshot-д хуучин нь эхэнд хадгалагдана (§10). */
-export function selectRecentEvents(
-  snapshot: LiveSnapshot,
-  limit: number = RECENT_EVENT_LIMIT,
-): SystemEvent[] {
-  if (limit <= 0) return []; // `slice(-0)` нь бүх массивыг буцаадаг тул тусад нь
-  return snapshot.events.slice(-limit).reverse();
-}
-
 // ---------- Сценарийн самбар ба яаралтай мөр (§7.1, §7.4, §6.9, Phase 6b) ----------
 
 export interface ScenarioItem {
@@ -364,9 +355,6 @@ export function selectScenarioPanel(
 
 const isRoomScenarioId = (id: AnyScenarioId): id is RoomScenarioId => id.startsWith('room-');
 
-/** Бүсийн ID-аас давхрын ID (§5.2: `{floorId}-{үсэг}`) */
-const floorOfAreaId = (areaId: AreaId): FloorId => areaId.slice(0, areaId.lastIndexOf('-'));
-
 /**
  * Сценарийн «гол» давхар (D100): алхмуудад анх дурдагдсан давхар (дулаан, ачаалал, импульс, яаралтай байдал, мэдрэгч);
  * өрөөний сценарид зорилтот бүсийн давхар. Барилгын хэмжээний сценарид (S1, S8) `null`. Тохиргоонд байхгүй бол `null`.
@@ -378,7 +366,7 @@ export function scenarioFocusFloorId(
 ): FloorId | null {
   let floorId: FloorId | null = null;
   if (isRoomScenarioId(id)) {
-    floorId = targetAreaId === null ? null : floorOfAreaId(targetAreaId);
+    floorId = targetAreaId === null ? null : (config.areas[targetAreaId]?.floorId ?? null);
   } else {
     for (const { action } of scenarioDefinitions[id].steps) {
       if (action.type === 'setHeatGain') floorId = action.floorIds[0] ?? null;
@@ -387,7 +375,10 @@ export function scenarioFocusFloorId(
         (action.type === 'setOccupancy' || action.type === 'pulseSource') &&
         action.areaIds !== 'all'
       )
-        floorId = action.areaIds[0] === undefined ? null : floorOfAreaId(action.areaIds[0]);
+        floorId =
+          action.areaIds[0] === undefined
+            ? null
+            : (config.areas[action.areaIds[0]]?.floorId ?? null);
       else if (action.type === 'disconnectSensor' && action.sensorIds[0] !== undefined) {
         const sensor = config.sensors[action.sensorIds[0]];
         floorId = sensor?.floorId ?? null;
