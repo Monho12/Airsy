@@ -118,7 +118,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Давхрын төлөвийн зүүн хүрээ (D108) — 3D хавтангийн хүрээтэй ижил өнгө. Сонголтын accent хүрээ бусад талд хэвээр. */
+/* Давхрын төлөвийн зүүн хүрээ (D108) — 3D хавтангийн хүрээтэй ижил өнгө. Сонголтын accent хүрээ бусад талд хэвээр.
+   Зүүн хүрээг (side-tab) хөгжүүлэгч D100-д хэвээр үлдээхээр шийдсэн; өнгө ганцаараа биш — мөр бүрт төлөвийн тэмдэг бий. */
 .floor-list__item--normal {
   border-left-color: var(--color-status-normal);
 }
@@ -144,6 +145,7 @@
 }
 
 .floor-list__isolate {
+  min-height: 28px;
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
@@ -170,7 +172,8 @@
 
 .floor-list__legend {
   display: flex;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -194,4 +197,11 @@
 }
 .floor-list__legend-item--critical::before {
   background: var(--color-status-critical);
+}
+
+/* Утас (< 768 px): товчийг хуруугаар дарахад хангалттай өндөр (ui.css-ийн товчтой ижил ≥ 36 px) */
+@media (max-width: 767px) {
+  .floor-list__isolate {
+    min-height: 36px;
+  }
 }

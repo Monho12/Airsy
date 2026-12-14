@@ -52,6 +52,8 @@ Backend: `https://aeris-api.oorgilmojo.workers.dev` (Cloudflare Worker).
 
 ### Backend (Cloudflare Worker + D1, REST API)
 
+Бүрэлдэхүүн, өгөгдлийн загвар (ER диаграм) ба урсгалын диаграм: [docs/backend.md](docs/backend.md).
+
 Frontend static, барилгын өгөгдөлгүй. Эхлэхдээ `GET /api/buildings/1/config`-оос барилгын бүх тохиргоог авч, дараа нь л
 симуляци ба 3D асна. Worker ажиллахгүй бол «Сервертэй холбогдож чадсангүй · Дахин оролдох» дэлгэц гарна. Header-т
 «Сервер: холбогдсон · 12 давхар» гэж харагдана. Өгөгдөл D1 өгөгдлийн санд (CLAUDE.md §9.7); эх нь

@@ -111,3 +111,10 @@
 .sensor-editor__telemetry--error {
   color: var(--color-status-warning);
 }
+
+/* Утас (< 768 px): түлхүүрийн талбар товчтой ижил өндөр (≥ 36 px) */
+@media (max-width: 767px) {
+  .sensor-editor__token input {
+    min-height: 36px;
+  }
+}
