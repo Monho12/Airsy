@@ -88,6 +88,9 @@ npm run deploy                                  # Worker-ийг байршуул
 | `PUT /api/buildings/:id/sensors/:sensorId`    | Мэдрэгч зөөх `{ position }` 🔑                          |
 | `DELETE /api/buildings/:id/sensors/:sensorId` | Мэдрэгч устгах 🔑                                       |
 
+`GET /api/buildings/:id/ws` — шууд холболт (WebSocket, Durable Object): өөр дэлгэцийн удирдлагын команд ба
+мэдрэгчийн өөрчлөлтийн мэдэгдэл. Header-т «Шууд холболт: N дэлгэц» гэж харагдана; холболтгүй үед симуляци хэвээр.
+
 🔑 — `Authorization: Bearer <EDITOR_TOKEN>` толгой шаардана. Dashboard-ын доод хэсгийн «Мэдрэгч засварлах» самбараас
 түлхүүрээ оруулж, өрөө сонгоод «Нэмэх / Зөөх» дарж 3D дээр өрөөний шалан дээр дарна.
 

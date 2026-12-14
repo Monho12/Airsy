@@ -10,6 +10,7 @@ import { DeviceList } from '@/features/devices';
 import { EventTimeline } from '@/features/events';
 import { FloorDetails } from '@/features/floor-details';
 import { FloorList } from '@/features/floor-list';
+import { RealtimeStatus } from '@/features/realtime-status';
 import { EmergencyBar, ScenarioPanel } from '@/features/scenarios';
 import { SensorEditor } from '@/features/sensor-editor';
 import { ServerStatus } from '@/features/server-status';
@@ -105,6 +106,8 @@ export function AppShell() {
           <StatusBar />
           {/* Backend (Cloudflare Worker)-тэй холбогдсон эсэх — REST API-аас (D105) */}
           <ServerStatus />
+          {/* Шууд холболт (WebSocket, D110) — бусад дэлгэцийн удирдлага ба тохиргооны өөрчлөлт */}
+          <RealtimeStatus />
           <p className="sim-badge">
             <span className="sim-badge__dot" aria-hidden="true" />
             {common.simulationBadge}

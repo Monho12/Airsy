@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mn } from '@/domain/i18n/mn';
 import { API_URL, BUILDING_ID } from '@/store/apiEndpoint';
 import { registerBuildingReloader } from '@/store/buildingReload';
+import { initialRealtimeState, useRealtimeStore } from '@/store/realtime';
 import { initialSensorEditorState, useSensorEditorStore } from '@/store/sensorEditorStore';
 import { initialUiState, useUiStore } from '@/store/uiStore';
 import { buildingConfig } from '@/test/domain/building';
@@ -31,6 +32,7 @@ function respond(status: number, body?: unknown) {
 beforeEach(() => {
   useUiStore.setState(initialUiState);
   useSensorEditorStore.setState(initialSensorEditorState);
+  useRealtimeStore.setState(initialRealtimeState);
   sessionStorage.clear();
   fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
     if ((init?.method ?? 'GET') === 'GET') return respond(200, LIST);
@@ -75,6 +77,7 @@ describe('SensorEditor (D109)', () => {
     const user = await openEditor();
     act(() => useUiStore.getState().selectArea('F07-A'));
     await user.type(screen.getByLabelText(t.tokenLabel), 'secret');
+    useRealtimeStore.setState({ status: 'online', clientId: 'client-1', clients: 1 });
     expect(sessionStorage.getItem(TOKEN_STORAGE_KEY)).toBe('secret');
 
     const co2Row = screen.getByText(mn.metrics.shortLabel.co2).closest('li')!;
@@ -94,6 +97,8 @@ describe('SensorEditor (D109)', () => {
     expect(put[0]).toBe(`${BASE}/${idOf('F07-A-co2')}`);
     const init = put[1]!;
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer secret');
+    // Шууд холболтын мэдэгдлээс өөрийгөө хасуулна (D110)
+    expect((init.headers as Record<string, string>)['X-Client-Id']).toBe('client-1');
     expect(JSON.parse(init.body as string)).toEqual({ position: { x: 3, y: 1.2, z: 4 } });
     expect(await screen.findByText(t.saved)).toBeInTheDocument();
   });

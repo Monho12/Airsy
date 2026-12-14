@@ -18,4 +18,10 @@
       "migrations_dir": "migrations",
     },
   ],
+  // Шууд холболтын төв (D110): барилга бүрт нэг Durable Object, WebSocket Hibernation API. Free plan-д зөвхөн
+  // SQLite-д суурилсан класс зөвшөөрөгдөнө (`new_sqlite_classes`).
+  "durable_objects": {
+    "bindings": [{ "name": "HUB", "class_name": "BuildingHub" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BuildingHub"] }],
 }

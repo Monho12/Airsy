@@ -11,9 +11,12 @@ import type { BuildingConfig } from '@/domain/config/building';
 import { LocalSimulationRuntime } from '@/domain/runtime/LocalSimulationRuntime';
 import { fetchBuildingConfig } from '@/features/server-status';
 import { connectRuntime } from '@/store/adapter';
+import { API_URL, BUILDING_ID } from '@/store/apiEndpoint';
 import { setBuildingConfig } from '@/store/buildingConfig';
-import { registerBuildingReloader } from '@/store/buildingReload';
+import { registerBuildingReloader, reloadBuilding } from '@/store/buildingReload';
+import { RealtimeClient, realtimeUrl } from '@/store/realtime';
 import { registerRuntime } from '@/store/runtime';
+import { createSyncedRuntime, type SyncedRuntime } from '@/store/syncedRuntime';
 
 import '@/styles/globals.css';
 
@@ -23,7 +26,18 @@ const root = createRoot(container);
 
 let generation = 0;
 let runtime: LocalSimulationRuntime | null = null;
+let synced: SyncedRuntime | null = null;
 let disconnect: (() => void) | null = null;
+
+/**
+ * Шууд холболт (D110): өөр клиент тохиргоог өөрчилбөл дахин ачаална, удирдлагын командыг өөрийн симуляцид
+ * хэрэгжүүлнэ. Тохиргоо дахин ачаалагдахад ч нэг л холболт (runtime-ээс тусдаа).
+ */
+const realtime = new RealtimeClient({
+  url: realtimeUrl(API_URL, BUILDING_ID),
+  onConfigChanged: () => reloadBuilding().catch(() => undefined),
+  onControl: (command) => void synced?.applyRemote(command),
+});
 
 /**
  * Тохиргоогоор симуляцийг (дахин) эхлүүлж App-ыг зурна. Дахин ачаалахад (мэдрэгчийн editor, D109) хуучин runtime-ийг
@@ -36,7 +50,9 @@ function startBuilding(config: BuildingConfig): void {
   // Тохиргоог store-д тавьсны ДАРАА л runtime ба UI (тэд `getBuildingConfig()`-оор уншина)
   setBuildingConfig(config);
   runtime = new LocalSimulationRuntime({ config });
-  registerRuntime(runtime);
+  // UI бүрхүүлээр dispatch хийнэ — амжилттай удирдлагын команд бусад клиент рүү (D110)
+  synced = createSyncedRuntime(runtime, (command) => realtime.sendControl(command));
+  registerRuntime(synced);
   disconnect = connectRuntime(runtime);
   runtime.start();
   generation += 1;
@@ -62,6 +78,7 @@ async function boot(): Promise<void> {
     return;
   }
   startBuilding(config);
+  realtime.start();
 }
 
 void boot();

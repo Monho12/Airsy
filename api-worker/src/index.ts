@@ -3,6 +3,7 @@
 // Барилгын өгөгдөл D1 өгөгдлийн санд (D107) — frontend өөрөө барилгын өгөгдөлгүй (D106).
 // SQL нь `repository.ts`-д; энд зөвхөн маршрут, CORS, хариуны хэлбэр.
 import type { D1Database } from './db';
+import { BuildingHub } from './hub';
 import { getBuildingSummary, listBuildings, loadBuildingConfig } from './repository';
 import { createSensor, deleteSensor, listSensors, moveSensor, type SensorResult } from './sensors';
 
@@ -16,7 +17,18 @@ export interface Env {
    * өгөгдлийн санг нийтэд өөрчлүүлэхгүй. Хүсэлт `Authorization: Bearer <түлхүүр>` толгойтой ирнэ.
    */
   EDITOR_TOKEN?: string;
+  /** Шууд холболтын төв (D110; wrangler.jsonc → durable_objects). Тестэд байхгүй байж болно. */
+  HUB?: HubNamespace;
 }
+
+/** Durable Object namespace-ийн бидний хэрэглэдэг хэсэг */
+export interface HubNamespace {
+  idFromName(name: string): unknown;
+  get(id: unknown): { fetch(input: Request | string, init?: RequestInit): Promise<Response> };
+}
+
+// Wrangler Durable Object-ийн классыг main модулиас экспортлохыг шаардана
+export { BuildingHub };
 
 /** Бичих хүсэлтийн биеийн дээд хэмжээ (байт) — мэдрэгчийн JSON хэдхэн арван байт */
 const MAX_BODY_BYTES = 4096;
@@ -35,7 +47,7 @@ function corsHeaders(origin: string | null): Headers {
   if (origin !== null) {
     headers.set('Access-Control-Allow-Origin', origin);
     headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    headers.set('Access-Control-Allow-Headers', 'Accept, Content-Type, Authorization');
+    headers.set('Access-Control-Allow-Headers', 'Accept, Content-Type, Authorization, X-Client-Id');
     headers.set('Vary', 'Origin');
   }
   return headers;
@@ -89,6 +101,35 @@ async function readJson(
   }
 }
 
+const hubStub = (env: Env, buildingId: number) => {
+  if (env.HUB === undefined) return null;
+  return env.HUB.get(env.HUB.idFromName(String(buildingId)));
+};
+
+/**
+ * Service event (D110): editor тохиргоог өөрчилсний дараа бусад клиентэд мэдэгдэнэ. Өөрчлөлт хийсэн клиент
+ * (`X-Client-Id`) өөрөө аль хэдийн дахин ачаалсан тул түүнд илгээхгүй. Мэдэгдэл амжилтгүй болсон ч өөрчлөлт хадгалагдсан —
+ * алдааг хариунд нөлөөлүүлэхгүй.
+ */
+async function notifyConfigChanged(request: Request, env: Env, buildingId: number): Promise<void> {
+  const stub = hubStub(env, buildingId);
+  if (stub === null) return;
+  try {
+    const row = await env.DB.prepare('SELECT config_version FROM buildings WHERE id = ?')
+      .bind(buildingId)
+      .first<{ config_version: number }>();
+    await stub.fetch('https://hub/notify', {
+      method: 'POST',
+      body: JSON.stringify({
+        configVersion: row?.config_version ?? 0,
+        exceptClientId: request.headers.get('X-Client-Id') ?? undefined,
+      }),
+    });
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 function fromResult<T>(result: SensorResult<T>, successStatus: number, origin: string | null) {
   if (!result.ok) return json({ error: result.error }, result.status, origin);
   if (successStatus === 204)
@@ -122,7 +163,9 @@ async function route(request: Request, env: Env, origin: string | null): Promise
       if (denied !== null) return denied;
       const parsed = await readJson(request, origin);
       if (!parsed.ok) return parsed.response;
-      return fromResult(await createSensor(env.DB, buildingId, parsed.body), 201, origin);
+      const created = await createSensor(env.DB, buildingId, parsed.body);
+      if (created.ok) await notifyConfigChanged(request, env, buildingId);
+      return fromResult(created, 201, origin);
     }
 
     const sensorId = parseId(sensorText);
@@ -131,15 +174,40 @@ async function route(request: Request, env: Env, origin: string | null): Promise
     const denied = editorAuthError(request, env, origin);
     if (denied !== null) return denied;
     if (method === 'DELETE') {
-      return fromResult(await deleteSensor(env.DB, buildingId, sensorId), 204, origin);
+      const deleted = await deleteSensor(env.DB, buildingId, sensorId);
+      if (deleted.ok) await notifyConfigChanged(request, env, buildingId);
+      return fromResult(deleted, 204, origin);
     }
     const parsed = await readJson(request, origin);
     if (!parsed.ok) return parsed.response;
-    return fromResult(await moveSensor(env.DB, buildingId, sensorId, parsed.body), 200, origin);
+    const moved = await moveSensor(env.DB, buildingId, sensorId, parsed.body);
+    if (moved.ok) await notifyConfigChanged(request, env, buildingId);
+    return fromResult(moved, 200, origin);
   }
 
   // Бусад зам бүгд зөвхөн уншина
   if (method !== 'GET') return methodNotAllowed(origin);
+
+  // Шууд холболт (D110): /api/buildings/:id/ws — WebSocket upgrade-ийг барилгын Durable Object руу дамжуулна
+  const wsMatch = /^\/api\/buildings\/([^/]+)\/ws$/.exec(pathname);
+  if (wsMatch !== null) {
+    const buildingId = parseId(wsMatch[1] ?? '');
+    if (buildingId === null) return json({ error: 'Invalid building id' }, 400, origin);
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+      return json({ error: 'Expected WebSocket upgrade' }, 426, origin);
+    }
+    // WebSocket-д CORS үйлчлэхгүй тул Origin-ийг өөрсдөө шалгана (бусад сайтаас холбогдохыг хориглоно)
+    if (origin === null) return json({ error: 'Origin not allowed' }, 403, origin);
+    const stub = hubStub(env, buildingId);
+    if (stub === null) return json({ error: 'Realtime is not configured' }, 503, origin);
+    const row = await env.DB.prepare('SELECT config_version FROM buildings WHERE id = ?')
+      .bind(buildingId)
+      .first<{ config_version: number }>();
+    if (row === null) return json({ error: 'Building not found' }, 404, origin);
+    return stub.fetch(
+      new Request(`https://hub/connect?configVersion=${row.config_version}`, request),
+    );
+  }
 
   if (pathname === '/api') return json({ message: 'AERIS API Worker' }, 200, origin);
   if (pathname === '/api/health') return json({ ok: true }, 200, origin);

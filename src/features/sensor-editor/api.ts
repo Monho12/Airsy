@@ -2,6 +2,7 @@
 // (`Authorization: Bearer …`; серверт `EDITOR_TOKEN`). Компонент `fetch`-ийг шууд дуудахгүй.
 import type { MetricType, Vec3 } from '@/domain/types';
 import { API_URL, BUILDING_ID } from '@/store/apiEndpoint';
+import { useRealtimeStore } from '@/store/realtime';
 
 /** Серверийн `SensorRecord`-той ижил хэлбэр (api-worker/src/sensors.ts) */
 export interface SensorRecord {
@@ -30,13 +31,17 @@ async function send(
   token: string,
   body?: unknown,
 ): Promise<Response> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+  // Өөрчлөлт хийсэн клиент өөрөө дахин ачаалдаг тул шууд холболтын мэдэгдлээс хасуулна (D110)
+  const clientId = useRealtimeStore.getState().clientId;
+  if (clientId !== null) headers['X-Client-Id'] = clientId;
   const response = await fetch(url, {
     method,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) throw new SensorApiError(response.status);

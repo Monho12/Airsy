@@ -143,6 +143,15 @@ export const common = {
     scenarios: 'Сценари',
     sensorEditor: 'Мэдрэгч засварлах',
   },
+  /** Шууд холболт (WebSocket, D110) — header-т */
+  realtime: {
+    connecting: 'Шууд холболт: холбогдож байна…',
+    online: (clients: number) =>
+      clients > 1 ? `Шууд холболт: ${clients} дэлгэц` : 'Шууд холболт: идэвхтэй',
+    offline: 'Шууд холболтгүй',
+    title:
+      'Өөр дэлгэцийн удирдлагын команд ба тохиргооны өөрчлөлт энд шууд ирнэ. Холболтгүй үед симуляци хэвээр ажиллана.',
+  },
   /** Backend (Cloudflare Worker, D105)-тэй холболтын тэмдэг — header-т */
   server: {
     loading: 'Сервер: шалгаж байна…',
