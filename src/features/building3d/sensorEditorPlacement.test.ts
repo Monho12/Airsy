@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildingConfig } from '@/test/domain/building';
 
 import { createBuildingLayout } from './layout';
-import { editorMarkers, placementPosition, UNPLACED_RING_RADIUS } from './sensorEditorMarkers';
+import { editorMarkers, placementPosition, UNPLACED_RING_RADIUS } from './sensorEditorPlacement';
 
 const layout = createBuildingLayout(buildingConfig);
 

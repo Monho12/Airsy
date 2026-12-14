@@ -32,7 +32,7 @@ import { useEmergencyFloorRole } from './emergencyData';
 import { useOpacityFade } from './fade';
 import type { SceneColors } from './sceneColors';
 import { selectedCeilingY, splitShaftBoxes } from './focusView';
-import { placementPosition } from './sensorEditorMarkers';
+import { placementPosition } from './sensorEditorPlacement';
 import { parseStatusKey, slabEdgeColor, statusKey, zoneColor, type StatusMaps } from './statusMap';
 import {
   CEILING_SLAB_OPACITY,
