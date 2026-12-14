@@ -94,7 +94,7 @@ import type {
 import type { AerisCommand, AerisRuntime, CommandResult } from './AerisRuntime';
 
 export interface LocalSimulationRuntimeOptions {
-  /** Барилгын тохиргоо — backend-ийн `GET /api/config`-оос (D106; анхдагч байхгүй) */
+  /** Барилгын тохиргоо — backend-ийн `GET /api/buildings/:id/config`-оос (D106, D107; анхдагч байхгүй) */
   config: BuildingConfig;
   /** PRNG-ийн seed (анхдагч `simulationConfig.defaultSeed`, D69) */
   seed?: number;

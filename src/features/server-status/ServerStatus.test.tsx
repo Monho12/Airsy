@@ -6,13 +6,20 @@ import { mn } from '@/domain/i18n/mn';
 
 import { buildingConfig } from '@/test/domain/building';
 
-import { API_URL, fetchBuildingConfig, fetchBuildingInfo, type BuildingInfo } from './api';
+import {
+  API_URL,
+  BUILDING_ID,
+  fetchBuildingConfig,
+  fetchBuildingInfo,
+  type BuildingInfo,
+} from './api';
 import { ServerStatus } from './ServerStatus';
 
 const text = mn.common.server;
 
 const INFO: BuildingInfo = {
-  id: 'aeris-tower',
+  id: 1,
+  code: 'aeris-tower',
   name: 'AERIS Tower',
   floorCount: 12,
   floors: [],
@@ -43,11 +50,14 @@ describe('ServerStatus', () => {
 });
 
 describe('fetchBuildingInfo', () => {
-  it('GET /api/building хийж JSON буцаана', async () => {
+  it('GET /api/buildings/:id хийж JSON буцаана (D107)', async () => {
     const fetchMock = vi.fn(async () => Response.json(INFO));
     vi.stubGlobal('fetch', fetchMock);
     await expect(fetchBuildingInfo()).resolves.toEqual(INFO);
-    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/api/building`, expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/api/buildings/${BUILDING_ID}`,
+      expect.anything(),
+    );
   });
 
   it('HTTP алдааг throw хийнэ', async () => {
@@ -59,13 +69,16 @@ describe('fetchBuildingInfo', () => {
   });
 });
 
-describe('fetchBuildingConfig (D106)', () => {
-  it('GET /api/config-оос барилгын бүтэн тохиргоог авна', async () => {
+describe('fetchBuildingConfig (D106, D107)', () => {
+  it('GET /api/buildings/:id/config-оос барилгын бүтэн тохиргоог авна', async () => {
     // Worker-ийн хариутай яг ижил: JSON болгоод буцааж задална
     const fetchMock = vi.fn(async () => Response.json(JSON.parse(JSON.stringify(buildingConfig))));
     vi.stubGlobal('fetch', fetchMock);
     await expect(fetchBuildingConfig()).resolves.toEqual(buildingConfig);
-    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/api/config`, expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/api/buildings/${BUILDING_ID}/config`,
+      expect.anything(),
+    );
   });
 
   it('буруу хэлбэртэй хариуг хүлээж авахгүй (симуляци буруу өгөгдлөөр эхлэхгүй)', async () => {

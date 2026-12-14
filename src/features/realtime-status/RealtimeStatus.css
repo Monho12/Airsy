@@ -1,0 +1,21 @@
+/* Шууд холболтын тэмдэг (D110) — sim-badge-тэй ижил жижиг хэмжээ */
+.realtime-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+  white-space: nowrap;
+}
+
+.realtime-status__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-border-strong);
+}
+
+.realtime-status--online .realtime-status__dot {
+  background: var(--color-status-normal);
+}

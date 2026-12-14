@@ -117,3 +117,91 @@
   color: var(--color-text-primary);
   font-variant-numeric: tabular-nums;
 }
+
+/* Давхрын төлөвийн зүүн хүрээ (D108) — 3D хавтангийн хүрээтэй ижил өнгө. Сонголтын accent хүрээ бусад талд хэвээр.
+   Зүүн хүрээг (side-tab) хөгжүүлэгч D100-д хэвээр үлдээхээр шийдсэн; өнгө ганцаараа биш — мөр бүрт төлөвийн тэмдэг бий. */
+.floor-list__item--normal {
+  border-left-color: var(--color-status-normal);
+}
+.floor-list__item--warning {
+  border-left-color: var(--color-status-warning);
+}
+.floor-list__item--critical {
+  border-left-color: var(--color-status-critical);
+}
+.floor-list__item--offline,
+.floor-list__item--invalid {
+  border-left-color: var(--color-border-strong);
+}
+
+/* Хэрэгслийн мөр: «Зөвхөн энэ давхар» товч + өнгөний тайлбар */
+.floor-list__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.floor-list__isolate {
+  min-height: 28px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-12);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+.floor-list__isolate:hover:not(:disabled) {
+  background: var(--color-surface-2);
+}
+.floor-list__isolate[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-2);
+}
+.floor-list__isolate:disabled {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
+.floor-list__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+}
+.floor-list__legend-item::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.floor-list__legend-item--normal::before {
+  background: var(--color-status-normal);
+}
+.floor-list__legend-item--warning::before {
+  background: var(--color-status-warning);
+}
+.floor-list__legend-item--critical::before {
+  background: var(--color-status-critical);
+}
+
+/* Утас (< 768 px): товчийг хуруугаар дарахад хангалттай өндөр (ui.css-ийн товчтой ижил ≥ 36 px) */
+@media (max-width: 767px) {
+  .floor-list__isolate {
+    min-height: 36px;
+  }
+}

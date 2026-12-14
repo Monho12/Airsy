@@ -15,7 +15,10 @@ import {
 } from 'three';
 
 import type { BuildingConfig } from '@/domain/config/building';
-import type { FloorId, Vec3 } from '@/domain/types';
+import type { FloorId, HealthStatus, Vec3 } from '@/domain/types';
+import { useLiveStore } from '@/store/liveStore';
+import { getBuildingConfig } from '@/store/buildingConfig';
+import { useSensorEditorStore } from '@/store/sensorEditorStore';
 import { useUiStore } from '@/store/uiStore';
 
 import type {
@@ -29,8 +32,11 @@ import { useEmergencyFloorRole } from './emergencyData';
 import { useOpacityFade } from './fade';
 import type { SceneColors } from './sceneColors';
 import { selectedCeilingY, splitShaftBoxes } from './focusView';
+import { placementPosition } from './sensorEditorMarkers';
+import { parseStatusKey, slabEdgeColor, statusKey, zoneColor, type StatusMaps } from './statusMap';
 import {
   CEILING_SLAB_OPACITY,
+  CLICK_DRAG_TOLERANCE_PX,
   GHOST_SLAB_OPACITY,
   slabOverlayOpacity,
   useFloorInteraction,
@@ -133,13 +139,17 @@ function Zone({
   colors,
   floorVisual,
   ceiling,
+  status,
 }: {
   zone: ZoneLayout;
   colors: SceneColors;
   floorVisual: FloorVisualState;
   ceiling: boolean;
+  status: HealthStatus | undefined;
 }) {
   const selected = useZoneSelected(zone.id);
+  const hovered = useUiStore((state) => state.hoveredAreaId === zone.id);
+  const hoverArea = useUiStore((state) => state.hoverArea);
   const highlighted = selected || floorVisual === 'selected';
   const ghost = floorVisual === 'ghost';
   const target = selected
@@ -159,16 +169,38 @@ function Zone({
       position={[zone.center.x, zone.center.y, zone.center.z]}
       rotation-x={-Math.PI / 2}
       raycast={ghost ? ignoreRaycast : Mesh.prototype.raycast}
+      // Өрөөн дээр hover хийхэд дэлгэрэнгүй шошго (D108; шошгыг SensorNodes зурна). Event-ийг зогсоохгүй —
+      // давхрын hover (группийн handler) хэвээр ажиллана.
+      onPointerMove={() => {
+        if (useUiStore.getState().hoveredAreaId !== zone.id) hoverArea(zone.id);
+      }}
+      onPointerOut={() => {
+        if (useUiStore.getState().hoveredAreaId === zone.id) hoverArea(null);
+      }}
+      // Мэдрэгчийн editor-ын байрлуулах горим (D109): зөвхөн тухайн өрөөний шалан дээр дарахад байрлал бичнэ;
+      // бусад үед event давхрын группт хүрч давхрыг сонгоно
+      onClick={(event) => {
+        const { placement, placeAt } = useSensorEditorStore.getState();
+        if (placement === null || placement.areaId !== zone.id) return;
+        if (event.delta > CLICK_DRAG_TOLERANCE_PX) return;
+        event.stopPropagation();
+        const markerHeight = getBuildingConfig().areas[zone.id]?.markerPosition.y ?? 0;
+        placeAt(zone.id, placementPosition(event.point, markerHeight));
+      }}
     >
       <planeGeometry args={zone.size} />
       <meshBasicMaterial
         ref={fadeRef}
-        color={highlighted ? colors.selected : colors.zone}
+        color={zoneColor(colors, status, highlighted)}
         transparent
         depthWrite={false}
       />
-      {/* Бүс бүрийн хүрээ — хөрш бүсээс тод тусгаарлана */}
-      <Edges color={selected ? colors.hovered : highlighted ? colors.selected : colors.slabEdge} />
+      {/* Бүс бүрийн хүрээ — хөрш бүсээс тод тусгаарлана; hover хийсэн өрөө тодорно */}
+      <Edges
+        color={
+          selected || hovered ? colors.hovered : highlighted ? colors.selected : colors.slabEdge
+        }
+      />
     </mesh>
   );
 }
@@ -178,12 +210,14 @@ function FloorSlab({
   floorBelowId,
   config,
   colors,
+  statuses,
 }: {
   floor: FloorLayout;
   /** Энэ хавтангийн яг доорх давхар (1-р давхарт `null`) */
   floorBelowId: FloorId | null;
   config: BuildingConfig;
   colors: SceneColors;
+  statuses: StatusMaps | null;
 }) {
   const { visual, onClick, onPointerOver, onPointerOut } = useFloorInteraction(floor.id);
   const ceiling = useIsCeilingOfSelected(floorBelowId);
@@ -191,16 +225,7 @@ function FloorSlab({
   // Сонголт (accent) давуу — сонгосон давхар үргэлж танигдана (§8.3).
   const emergencyRole = useEmergencyFloorRole(floor.id, config);
   const { center, size } = floor.slab;
-  const edgeColor =
-    visual === 'selected'
-      ? colors.selected
-      : emergencyRole === 'fire'
-        ? colors.status.critical
-        : emergencyRole === 'neighbor'
-          ? colors.status.warning
-          : visual === 'hovered'
-            ? colors.hovered
-            : colors.slabEdge;
+  const edgeColor = slabEdgeColor(colors, visual, emergencyRole, statuses?.floors[floor.id]);
   const overlayOpacity = slabOverlayOpacity(visual, ceiling);
 
   return (
@@ -220,7 +245,14 @@ function FloorSlab({
         raycast={visual === 'ghost' ? ignoreRaycast : Mesh.prototype.raycast}
       />
       {floor.zones.map((zone) => (
-        <Zone key={zone.id} zone={zone} colors={colors} floorVisual={visual} ceiling={ceiling} />
+        <Zone
+          key={zone.id}
+          zone={zone}
+          colors={colors}
+          floorVisual={visual}
+          ceiling={ceiling}
+          status={statuses?.areas[zone.id]}
+        />
       ))}
     </group>
   );
@@ -381,6 +413,9 @@ export function BuildingModel({
   const selectedFloorId = useUiStore((state) => state.selectedFloorId);
   const cutY = selectedCeilingY(layout, selectedFloorId);
   const topSelected = selectedFloorId !== null && selectedFloorId === floors.at(-1)?.id;
+  // Төлөв өөрчлөгдсөн үед л дахин зурна (богино түлхүүр — snapshot алхам бүрт биш, §11.3)
+  const key = useLiveStore((state) => statusKey(state.snapshot, config));
+  const statuses = useMemo(() => parseStatusKey(key, config), [key, config]);
   // Тогтвортой лавлагаа — geometry render бүрт дахин үүсэхгүй
   const shaftBoxes = useMemo(
     () => [core, ...layout.evacuationStairs],
@@ -395,6 +430,7 @@ export function BuildingModel({
           floorBelowId={floors[index - 1]?.id ?? null}
           config={config}
           colors={colors}
+          statuses={statuses}
         />
       ))}
       <RoofSlab

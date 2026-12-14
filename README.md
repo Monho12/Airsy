@@ -50,28 +50,57 @@ Backend: `https://aeris-api.oorgilmojo.workers.dev` (Cloudflare Worker).
 | `npm run format:check` | Prettier шалгалт                                |
 | `npm run test:run`     | Бүх тест нэг удаа (Vitest: domain, UI, tooling) |
 
-### Backend (Cloudflare Worker, REST API)
+### Backend (Cloudflare Worker + D1, REST API)
 
-Frontend static, барилгын өгөгдөлгүй. Эхлэхдээ `GET /api/config`-оос барилгын бүх тохиргоог авч, дараа нь л
+Бүрэлдэхүүн, өгөгдлийн загвар (ER диаграм) ба урсгалын диаграм: [docs/backend.md](docs/backend.md).
+
+Frontend static, барилгын өгөгдөлгүй. Эхлэхдээ `GET /api/buildings/1/config`-оос барилгын бүх тохиргоог авч, дараа нь л
 симуляци ба 3D асна. Worker ажиллахгүй бол «Сервертэй холбогдож чадсангүй · Дахин оролдох» дэлгэц гарна. Header-т
-«Сервер: холбогдсон · 12 давхар» гэж харагдана. Өгөгдөл: `api-worker/src/buildingData.ts`.
+«Сервер: холбогдсон · 12 давхар» гэж харагдана. Өгөгдөл D1 өгөгдлийн санд (CLAUDE.md §9.7); эх нь
+`api-worker/src/buildingData.ts` → `api-worker/seed.sql`.
 
-Frontend анхдагчаар deploy хийсэн Worker-ийг (`https://aeris-api.oorgilmojo.workers.dev`) ашиглана. Worker-ийн
-кодыг өөрчилсний дараа:
+Анх удаа (нэг удаа):
 
 ```bash
-npm --prefix api-worker install       # wrangler-ийг суулгана (нэг удаа)
-npm --prefix api-worker run deploy    # Cloudflare руу байршуулна
+npm --prefix api-worker install                 # wrangler
+cd api-worker
+npx wrangler d1 create aeris-db                 # гарсан database_id-г wrangler.jsonc-д тавина
+npm run db:migrate:remote                       # хүснэгтүүд
+npm run db:seed:remote                          # AERIS Tower-ийн өгөгдөл
+npx wrangler secret put EDITOR_TOKEN            # мэдрэгчийн editor-ын нууц түлхүүр (тавихгүй бол editor унтраалттай)
+npm run deploy                                  # Worker-ийг байршуулна
 ```
 
-Локалд турших бол `npm run dev:api` (→ http://127.0.0.1:8787) ажиллуулж, `.env.local`-д
-`VITE_API_URL=http://127.0.0.1:8787` гэж бичнэ.
+Шинэ migration нэмэгдсэн бол (жишээ нь `0003_index_sort_order.sql`, `0004_create_reading_batches.sql`) зөвхөн `npm run db:migrate:remote` ажиллуулна —
+`db:seed:remote`-ийг дахин ажиллуулбал editor-оор хийсэн өөрчлөлт устаж анхны өгөгдөл руу буцна.
 
-| Endpoint            | Хариу                                                      |
-| ------------------- | ---------------------------------------------------------- |
-| `GET /api/health`   | `{ "ok": true }`                                           |
-| `GET /api/building` | Барилгын нэр, давхрын тоо, давхар бүрийн нэр ба бүсийн тоо |
-| `GET /api/config`   | Барилгын бүтэн тохиргоо: давхар, бүс, өрөө, мэдрэгч, 3D    |
+Локалд турших: `npm --prefix api-worker run db:migrate:local`, `npm --prefix api-worker run db:seed:local`, дараа нь
+`npm run dev:api` (→ http://127.0.0.1:8787) ба `.env.local`-д `VITE_API_URL=http://127.0.0.1:8787`. Локал editor-т
+`api-worker/.dev.vars` файлд `EDITOR_TOKEN=...` гэж бичнэ (git-д орохгүй).
+`buildingData.ts`-ийг өөрчилбөл `npm --prefix api-worker run db:seed:generate` ажиллуулж seed-ээ шинэчилнэ.
+
+| Endpoint                                      | Хариу                                                  |
+| --------------------------------------------- | ------------------------------------------------------ |
+| `GET /api/health`                             | `{ "ok": true }`                                       |
+| `GET /api/buildings`                          | Барилгын жагсаалт (тоон id, нэр, давхрын тоо)          |
+| `GET /api/buildings/:id`                      | Барилгын нэр, давхар бүрийн тоон id, нэр ба бүсийн тоо |
+| `GET /api/buildings/:id/config`               | Барилгын бүтэн тохиргоо (ETag; өөрчлөгдөөгүй бол 304)  |
+| `GET /api/buildings/:id/sensors`              | Мэдрэгчийн жагсаалт (тоон id, байрлал)                 |
+| `POST /api/buildings/:id/sensors`             | Мэдрэгч нэмэх `{ areaCode, metric, position }` 🔑      |
+| `PUT /api/buildings/:id/sensors/:sensorId`    | Мэдрэгч зөөх `{ position }` 🔑                         |
+| `DELETE /api/buildings/:id/sensors/:sensorId` | Мэдрэгч устгах 🔑                                      |
+| `POST /api/buildings/:id/readings`            | 100 snapshot-ийн шахсан багц (binary) 🔑               |
+| `GET /api/buildings/:id/readings`             | Сүүлийн багцууд (хэмжээ, шахалт)                       |
+| `GET /api/buildings/:id/readings/:batchId`    | Багцыг задалж утгын цуваа (`?sensor=F07-A-co2`)        |
+
+`GET /api/buildings/:id/ws` — шууд холболт (WebSocket, Durable Object): өөр дэлгэцийн удирдлагын команд ба
+мэдрэгчийн өөрчлөлтийн мэдэгдэл. Header-т «Шууд холболт: N дэлгэц» гэж харагдана; холболтгүй үед симуляци хэвээр.
+
+Мэдрэгчийн өгөгдлийн дараалал: editor-ын түлхүүр оруулсан хөтөч snapshot бүрийн утгыг цуглуулж, 100 болмогц утга бүрийг
+1 байтаар шахаад нэг record болгон хадгална (453 мэдрэгч × 100 snapshot: JSON ~830 KB → ~5.7 KB).
+
+🔑 — `Authorization: Bearer <EDITOR_TOKEN>` толгой шаардана. Dashboard-ын доод хэсгийн «Мэдрэгч засварлах» самбараас
+түлхүүрээ оруулж, өрөө сонгоод «Нэмэх / Зөөх» дарж 3D дээр өрөөний шалан дээр дарна.
 
 Хамгийн сайн нь WebGL2-той Chrome эсвэл Edge-ийн сүүлийн хувилбар. WebGL байхгүй бол 3D-ийн оронд 2D давхрын
 жагсаалт харагдана.

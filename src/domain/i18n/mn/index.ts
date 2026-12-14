@@ -7,6 +7,7 @@ import { devices } from './devices';
 import { events } from './events';
 import { metrics } from './metrics';
 import { scenarios } from './scenarios';
+import { sensorEditor } from './sensorEditor';
 
 export const mn = {
   common,
@@ -17,6 +18,7 @@ export const mn = {
   alerts,
   events,
   scenarios,
+  sensorEditor,
 } as const;
 
 export {

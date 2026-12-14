@@ -48,6 +48,10 @@ export interface UiState {
   selectedFloorId: FloorId | null; // 3D ба давхрын жагсаалт хоёулаа уншиж/бичнэ (FR-B4)
   selectedAreaId: AreaId | null; // үргэлж selectedFloorId-д хамаарна
   hoveredFloorId: FloorId | null;
+  /** 3D-д курсор доор байгаа бүс (өрөө) — дэлгэрэнгүй шошгонд (D108); сонголт биш */
+  hoveredAreaId: AreaId | null;
+  /** «Зөвхөн энэ давхар» (D108): сонгосон давхраас бусад давхрыг 3D-д нуух */
+  onlySelectedFloor: boolean;
   reducedMotionOverride: boolean | null; // null = системийн prefers-reduced-motion-ыг дагана
   reducedMotion: boolean; // эцсийн утга (override ?? системийн тохиргоо)
   cameraResetToken: number; // «Харагдацыг сэргээх» бүрт +1
@@ -61,6 +65,8 @@ export interface UiActions {
   /** Бүсийг сонгоход түүний давхрыг хамт сонгоно; `null` нь давхрын сонголтыг хадгалж бүсийн сонголтыг цуцална. */
   selectArea: (areaId: AreaId | null) => void;
   hoverFloor: (floorId: FloorId | null) => void;
+  hoverArea: (areaId: AreaId | null) => void;
+  setOnlySelectedFloor: (value: boolean) => void;
   setReducedMotionOverride: (value: boolean | null) => void;
   /** Системийн prefers-reduced-motion өөрчлөгдөхөд app давхарга дуудна. */
   setSystemReducedMotion: (value: boolean) => void;
@@ -85,6 +91,8 @@ export const initialUiState: UiState & { systemReducedMotion: boolean } = {
   selectedFloorId: null,
   selectedAreaId: null,
   hoveredFloorId: null,
+  hoveredAreaId: null,
+  onlySelectedFloor: false,
   reducedMotionOverride: null,
   reducedMotion: false,
   systemReducedMotion: false,
@@ -112,6 +120,10 @@ export const useUiStore = create<UiStore>()((set) => ({
     ),
 
   hoverFloor: (floorId) => set({ hoveredFloorId: floorId }),
+
+  hoverArea: (areaId) => set({ hoveredAreaId: areaId }),
+
+  setOnlySelectedFloor: (value) => set({ onlySelectedFloor: value }),
 
   setReducedMotionOverride: (value) =>
     set((state) => ({

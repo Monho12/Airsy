@@ -22,6 +22,8 @@
 > шийдвэр D93–D95). Phase 6.5 ба 6.6 `main`-д merge commit-оор нэгтгэгдсэн.
 > **Phase 7 (Чанар ба танилцуулга) хийгдэж буй** — хөгжүүлэгч 2026-11-09-нд эхлүүлэхийг зөвшөөрсөн (`phase-7-quality`
 > салбар; шийдвэр D96).
+> **Phase 8 (Backend: D1, сенсор editor, WebSocket, шахалт) хянагдаж буй** — хөгжүүлэгч 2026-12-14-нд «дуустал нь
+> хий, push хий» гэж хүссэн (`phase-8-backend` салбар; шийдвэр D107–; §9.7).
 
 ---
 
@@ -39,6 +41,7 @@
 | 6.5 | Өрөөний мэдрэгч (С6) | 🟢 Дууссан, батлагдсан (өрөө бүр бүс, 90 бүс / 450 мэдрэгч; D89, D91, D92) | ☑ (2026-11-06) |
 | 6.6 | Өрөөний сценари (С7) | 🟢 Дууссан, батлагдсан (5 загвар, өрөөний шошго/мөрөөс эхэлнэ, хоосон талбайд дарж цуцлах, зөөлөн шилжилт; D93–D95) | ☑ (2026-11-06) |
 | 7 | Чанар ба танилцуулга | 🟡 Хийгдэж буй (7a хүртээмж, 7b утасны таб, 7c найдвартай байдал, 3D шошгоны өрөөний сценари, дизайны шүүмжийн өнгөлгөө, 7d README, 3D-ийн CPU ачааллын засвар хийгдсэн; D96–D104) | ☐ |
+| 8 | Backend: D1, сенсор editor, WebSocket, шахалт (§9.7) | 🟡 Хянагдаж буй (8.1 D1 өгөгдлийн сан, тоон id, `/api/buildings` — D107; 8.2 төлөвийн өнгө, давхар тусгаарлах, өрөөний hover — D108; 8.3 мэдрэгчийн editor — D109; 8.4 WebSocket — D110; 8.5 query-ийн хурд, зардал — D111; 8.6 мэдрэгчийн өгөгдлийн дараалал, 1 байтын шахалт — D112; 8.7 UI/UX өнгөлгөө, backend-ийн загвар — D113) | ☐ |
 
 Тэмдэглэгээ: ⚪ эхлээгүй · 🟡 хийгдэж буй / хянагдаж буй · 🟢 дууссан, батлагдсан · 🔴 гацсан
 
@@ -267,7 +270,7 @@ AERIS бол **симуляци**. Эхний хувилбарын бүх утг
 ### 5.1 Барилга: «AERIS Tower» (зохиомол)
 
 Зохиомол 12 давхар холимог зориулалттай оффисын барилга. Барилгын бүх өгөгдөл **зөвхөн backend-д**
-(`api-worker/src/buildingData.ts`, D106) байна; frontend эхлэхдээ `GET /api/config`-оос авна. 3D эсвэл UI компонент
+(`api-worker/src/buildingData.ts`, D106) байна — үүнээс `seed.sql` үүсгэж D1 өгөгдлийн санд ачаална; frontend эхлэхдээ `GET /api/buildings/:id/config`-оос авна (D107). 3D эсвэл UI компонент
 дотор хэзээ ч биш. ID-ийн дүрэм ба `BuildingConfig` төрөл `src/domain/config/building.ts`-д.
 
 | Давхрын ID | Түвшин | Нэр / зориулалт | А бүс | Б бүс | Тэмдэглэл |
@@ -1454,7 +1457,7 @@ WebSocket-оор snapshot хүлээн авдаг `RemoteRuntime` нь UI-г ө�
    └─ test/                      ← тестийн туслах (domain тест эх кодын хажууд *.test.ts байж болно)
       ├─ domain/                 ← domain тестийн fixture, builder (зөвхөн domain + vitest)
       └─ ui/                     ← UI тестийн setup (jest-dom), render туслах, store fixture
-api-worker/                      ← Cloudflare Worker: REST API backend (D105); барилгын БҮХ өгөгдөл энд (buildingData.ts, D106)
+api-worker/                      ← Cloudflare Worker: REST API backend (D105); барилгын өгөгдлийн эх (buildingData.ts, D106) → seed.sql → D1 (D107, §9.7)
 tooling/                         ← архитектурын давхаргаас гадуурх хэрэгслийн тест (node): lint-ийн хил, токены контраст
    └─ fixtures/boundaries/       ← lint-ийн хилийн тестийн зорилтот файлууд (src-ийн бүтцийг давтана; апп импортлохгүй)
 ```
@@ -1619,6 +1622,65 @@ publish(snapshot) → store adapter applySnapshot(snapshot) → liveStore  (publ
 | Олон зэрэг хэрэглэгч | Сервер цорын ганц эрх мэдэлтэн болно; клиент snapshot-ийг зурж, команд илгээнэ. |
 
 ---
+
+### 9.7 Backend загвар (Phase 8, D107–)
+
+Backend нь Cloudflare Worker (`api-worker/`) ба түүний D1 өгөгдлийн сан (SQLite). Симуляци браузерт хэвээр (§1.3);
+backend нь барилгын **тохиргоо**-г хадгалж өгнө.
+
+**Хавтас:** `migrations/` (D1 migration, дугаараар) · `seed.sql` (үүсгэсэн, гараар засахгүй) · `scripts/generate-seed.ts` ·
+`src/index.ts` (маршрут, CORS) · `src/repository.ts` (бүх SQL) · `src/seed.ts` · `src/db.ts` (D1-ийн хэрэглэдэг хэсгийн
+төрөл) · `test/` (`node:sqlite` дээрх D1 орлуулагч + интеграцийн тест; Cloudflare хэрэггүй).
+
+**Хүснэгт (8.1, D107):** `buildings` → `floors` → `areas` → `sensors`; `floors` → `devices`. Бүгд `INTEGER PRIMARY KEY`
+(тоон id), гадаад түлхүүр `ON DELETE CASCADE`. Мөр бүр §5.2-ын `code`-той (`F07-A-co2`) — frontend-ийн domain ID хэвээр
+мөр (string) бөгөөд API-ийн нөөцийн хаяг тоон id-аар (`/api/buildings/1`). Олон хэмжээст бүтэц (давхрын дотоод бүтэц,
+агааржуулалтын зам, бүсийн хүрээ, суурь утга) JSON бичвэрээр хадгалагдана — үүгээр хайлт хийдэггүй.
+
+| Endpoint | Хариу |
+|----------|-------|
+| `GET /api/health` | `{ ok: true }` |
+| `GET /api/buildings` | `[{ id, code, name, floorCount }]` |
+| `GET /api/buildings/:id` | товч мэдээлэл + давхар бүрийн `{ id, code, level, name, usage, areaCount }` |
+| `GET /api/buildings/:id/config` | бүтэн `BuildingConfig` (§10) — 5 SELECT нэг `batch`-аар; `ETag` + `If-None-Match` → 304 (D111) |
+| `GET /api/buildings/:id/sensors` | `[{ id, code, areaCode, floorCode, metric, unit, location, position }]` (D109) |
+| `POST /api/buildings/:id/sensors` | 🔑 `{ areaCode, metric, position }` → 201; давхардвал 409 |
+| `PUT /api/buildings/:id/sensors/:sensorId` | 🔑 `{ position }` → 200 |
+| `DELETE /api/buildings/:id/sensors/:sensorId` | 🔑 → 204; гадна мэдрэгч 400 |
+| `GET /api/buildings/:id/ws` | WebSocket upgrade → барилгын Durable Object (D110); Origin шалгана (403) |
+| `POST /api/buildings/:id/readings` | 🔑 deflate-raw шахсан binary record (D112) → 201; дараалал өөр 409, > 64 KB 413 |
+| `GET /api/buildings/:id/readings` | сүүлийн багцууд `[{ id, startedAt, intervalMs, frameCount, sensorCount, bytes, rawBytes }]` (`?limit` ≤ 100) |
+| `GET /api/buildings/:id/readings/:batchId` | задалсан цуваа `{ …, sensors: [{ id, metric, values }] }` (`?sensor=CODE`) |
+
+Буруу id → 400, байхгүй → 404, өгөгдлийн сангийн алдаа → 500 (дотоод мэдээлэлгүй). Хуучин `/api/config`,
+`/api/building` хасагдсан.
+
+**Мэдрэгчийн editor (8.3, D109):** `migrations/0002` нь `sensors`-т `position_x/y/z` (давхрын локал, метр; NULL —
+байрлуулаагүй) нэмнэ. 🔑 бичих хүсэлт `Authorization: Bearer <EDITOR_TOKEN>` (Worker secret); secret тавиагүй бол 403,
+буруу бол 401. Байрлал өрөөний хүрээ (`areas.bounds`) ба давхрын өндрөөс гарвал 422 — хэмжээг өгөгдлийн сангаас уншина.
+Бие ≤ 4 KB. Өөрчлөлт бүр `buildings.config_version`-ийг +1. Frontend: `features/sensor-editor` (самбар) +
+`store/sensorEditorStore` (байрлуулах горим) + `building3d` (өрөөний шалан дээр дарах, тэмдэг); амжилттай бол
+`store/buildingReload` → `main.tsx` тохиргоог дахин ачаалж симуляцийг шинэ тохиргоогоор дахин эхлүүлнэ.
+
+**Шууд холболт (8.4, D110):** `src/hub.ts` — `HubCore` (цэвэр логик) + `BuildingHub` Durable Object (барилга бүрт нэг,
+WebSocket Hibernation API, `new_sqlite_classes`). Протокол `src/domain/realtime/protocol.ts` (frontend ба Worker хуваалцана):
+сервер → `hello`/`presence`/`config-changed`/`control`/`error`; клиент → `control`. Frontend: `store/realtime.ts`
+(`RealtimeClient`, дахин холбогдох хүлээлт 1–30 с) ба `store/syncedRuntime.ts` (амжилттай удирдлагын командыг бусад руу).
+
+**Query-ийн хурд, зардал (8.5, D111):** `/config` бол хамгийн хүнд query (5 SELECT, ~590 мөр, 126 KB JSON, gzip ~9 KB).
+`src/configCache.ts`: эхлээд `config_version`-ийг анхдагч түлхүүрээр уншина (1 мөр). ETag `"cfg-<id>-<хувилбар>"`,
+`Cache-Control: no-cache` — браузер хадгалж, ашиглах бүрдээ шалгуулна; таарвал 304 (бие хоосон, 1 query). Таарахгүй ч
+isolate-ийн санах ойд тухайн хувилбарын JSON байвал дахин угсрахгүй. Зөвхөн хувилбар өөр үед л бүтэн batch (1 + 5 query).
+`migrations/0003` бүс ба төхөөрөмжийн индексийг `(floor_id, sort_order)` болгож түр B-tree эрэмбэлэлтийг арилгана.
+
+**Backend-ийн загвар (8.7, D113):** `docs/backend.md` — бүрэлдэхүүн, ER диаграм, гурван гол урсгал (mermaid), нэг байтын формат.
+
+**Мэдрэгчийн өгөгдлийн дараалал (8.6, D112):** `src/domain/telemetry/` (цэвэр, frontend ба Worker хуваалцана):
+`quantize.ts` — утга бүр 1 байт (0…254, 255 = null), хэмжигдэхүүн бүрт хэсэгчилсэн шугаман муж (хэвийн мужид нарийн);
+`batch.ts` — 24 байт толгой (магик `AQ`, хувилбар, мэдрэгчийн дарааллын FNV хэш, тоо, хугацаа) + мэдрэгчээр дараалсан
+delta. `store/telemetry.ts` (`TelemetryRecorder`) snapshot-ийг дараалалд нэмж 100 болмогц deflate-raw-оор шахаад илгээнэ;
+илгээгдээгүйг ≤ 3 хүртэл хадгалж дахин оролдоно. Зөвхөн editor-ын түлхүүртэй хөтөч бичнэ. `migrations/0004`:
+`sensor_layouts` (дараалал бүр нэг удаа) ба `reading_batches` (BLOB, барилга бүрт сүүлийн 500).
 
 ## 10. Өгөгдлийн загвар
 
@@ -2004,12 +2066,14 @@ export interface UiState {
   selectedFloorId: FloorId | null;          // 3D ба давхрын жагсаалт хоёулаа уншиж/бичнэ (FR-B4)
   selectedAreaId: AreaId | null;            // сонгосон мэдрэгчийн зангилаа; үргэлж selectedFloorId-д хамаарна
   hoveredFloorId: FloorId | null;           // зөвхөн hover-ийн харагдах хариу
+  hoveredAreaId: AreaId | null;             // hover хийсэн өрөө — 3D-д дэлгэрэнгүй шошго (D108)
+  onlySelectedFloor: boolean;               // «Зөвхөн энэ давхар»: сонгосноос бусад давхрыг 3D-д нууна (D108)
   reducedMotionOverride: boolean | null;    // null = системийн prefers-reduced-motion-ыг дагана
   reducedMotion: boolean;                   // эцсийн утга (override ?? системийн тохиргоо)
   cameraResetToken: number;                 // «Харагдацыг сэргээх» бүрт +1; CameraRig өөрчлөлтийг ажиглана
 }
 // Үйлдэл: selectFloor(id), selectArea(id) (давхрыг нь §5.2-ын `{floorId}-{үсэг}` дүрмээр хамт сонгоно; `null` бол давхрыг
-// хадгалж зөвхөн бүсийн сонголтыг цуцална), hoverFloor(id),
+// хадгалж зөвхөн бүсийн сонголтыг цуцална), hoverFloor(id), hoverArea(id), setOnlySelectedFloor(v) (D108),
 // setReducedMotionOverride(v), requestCameraReset(). Өөр давхар сонгоход selectedAreaId цэвэрлэгдэнэ.
 // Хэрэгжүүлэлтийн нэмэлт (Phase 1): дотоод `systemReducedMotion` + `setSystemReducedMotion(v)` — системийн
 // prefers-reduced-motion-ыг `app/` давхарга сонсож дамжуулна (store DOM-д хүрэхгүй).
@@ -3169,3 +3233,10 @@ interface-ийн зөрчлийг шийднэ.
 | D90 | 2026-11-05 | **Phase 6 батлагдсан** (хөгжүүлэгч, 2026-11-05). 6a–6h-ийг одоогийн байдлаар нь хүлээн авав (D80–D88; commit `5cee717`, `273e4ba` хүртэл). Хөгжүүлэгч бодит laptop дээр 8 сценарийг ажиллуулж, 3D (өрөө, лифт, EXIT, сонгосон давхрын харагдац, агаарын урсгал) хурдан (fps) ажиллаж буйг, гар удирдлагаар сэнсийг нэмэхэд утга буурч буйг шалгав. Дараагийн алхам — С6 (өрөө бүрт мэдрэгч, D89); Phase 7 тусдаа зөвшөөрөл шаардана (§14.6-15). | §14.6-15, §12.3-6. | — |
 | D105 | 2026-11-27 | **Backend-ийг «ирээдүй» гэсэн хязгаарыг хасав** (хөгжүүлэгч, 2026-11-27; хичээлийн даалгавар). D1, D61-ийг хэсэгчлэн орлоно: энгийн backend — Cloudflare Worker (`api-worker/`), REST API (JSON); frontend нь static хэвээр `fetch`-ээр өгөгдөл авна. Эхний алхам зөвхөн унших endpoint. Симуляци браузерт хэвээр (§1.3). Өгөгдлийн сан, нэвтрэлт, WebSocket, MQTT ирээдүйд хэвээр. | Хичээлийн 9-р долоо хоногийн даалгавар (Worker + REST API); хөгжүүлэгчийн шийдвэр. | Node.js сервер (татгалзсан: хичээл Cloudflare Worker заасан); симуляцийг сервер рүү зөөх (татгалзсан: хэт том). |
 | D106 | 2026-11-27 | **Барилгын өгөгдөл зөвхөн backend-д** (хөгжүүлэгч, 2026-11-27: «frontend дээр барилгын өгөгдөл байхгүй, зөвхөн backend-ээс дуудна»; өгөгдлийн байршлыг хөгжүүлэгч сонгосон). (1) `createBuildingConfig` ба бүх хүснэгт (давхар, бүс, өрөө, суурь утга, 3D байрлал) `src/domain/config/building.ts`-ээс `api-worker/src/buildingData.ts` руу; `src/`-д зөвхөн ID-ийн дүрэм, `METRICS`, `OUTDOOR_BASELINE` (симуляцийн гадна параметр), `BuildingConfig` төрөл. (2) Worker `GET /api/config` — бүтэн `BuildingConfig` JSON (~126 KB). (3) `main.tsx` эхлээд config татаж (`StartupScreen`: ачаалж байна / «Дахин оролдох»), `store/buildingConfig.ts`-д тавиад дараа нь runtime ба UI-г эхлүүлнэ; компонент ба selector `getBuildingConfig()`-оор уншина. `LocalSimulationRuntime`-д `config` заавал (анхдагч байхгүй). (4) Хамгийн бага хэлбэрийн шалгалт (`isBuildingConfig`); бүрэн schema §15.3-д хэвээр. (5) Тест backend-ийн үүсгэгчийг `src/test/domain/building.ts`-ээр; ESLint-д `backend` элемент — зөвхөн `test-domain` импортолно. Генераторын тест `api-worker/src/buildingData.test.ts` (Vitest-ийн `api` project). Production bundle-д барилгын өгөгдөл байхгүйг build-ээр шалгав. **Үр дагавар:** Worker ажиллахгүй бол апп эхлэхгүй (симуляци ч) — танилцуулгын өмнө Worker асаах/deploy хийх (§12.4). | Хичээлийн даалгавар: static frontend өгөгдлөө backend-ээс REST API-аар авна. | `src/`-д үлдээж lint-ээр хориглох (хөгжүүлэгч татгалзсан); сервер унтарвал локал хуулбар руу буцах (татгалзсан: хүсэлттэй зөрчилдөнө). |
+| D107 | 2026-12-14 | **Барилгын өгөгдөл D1 өгөгдлийн санд, тоон id** (хөгжүүлэгчийн хүсэлт: «static биш, databaseнээс байшин гаргах; id тоо болгох»; Phase 8.1). (1) `migrations/0001_create_building_tables.sql`: `buildings`, `floors`, `areas`, `sensors`, `devices` — `INTEGER PRIMARY KEY`, `ON DELETE CASCADE`, гадаад түлхүүрийн индекс; §5.2-ын нэр `code` баганад. (2) `seed.sql`-ийг `buildingData.ts`-ээс `npm run db:seed:generate` (esbuild → node) үүсгэнэ; тест commit хийсэн файл генераторын гаралттай ижил эсэхийг шалгана. (3) `GET /api/buildings`, `/api/buildings/:id`, `/api/buildings/:id/config`; `/api/config`, `/api/building` хасав. Worker `buildingData.ts`-ийг импортлохгүй болсон (bundle ~8 KB). (4) Frontend `VITE_BUILDING_ID` (анхдагч 1). (5) Domain ID мөр хэвээр (§5.2) — алерт, сценари, тест бүгд түүн дээр тулгуурладаг тул; тоон id нь өгөгдлийн сан ба API-ийн хаягт. (6) Тест: `node:sqlite` дээрх D1 орлуулагч (`api-worker/test/sqliteD1.ts`) — migration + seed-ийг жинхэнэ SQLite дээр ажиллуулж, API-ийн хариу `buildingData.ts`-тэй JSON-оор яг ижил гэдгийг шалгана. | Хичээлийн даалгавар: өгөгдлийн сантай backend. | Domain ID-г бүгдийг тоо болгох (татгалзсан: алерт/сценарийн түлхүүр, 900+ тест өөрчлөгдөнө, давуу тал бага); `@cloudflare/workers-types` нэмэх (шаардлагагүй — 4 method); Miniflare-аар тестлэх (workerd binary хэрэгтэй). |
+| D108 | 2026-12-14 | **Төлөвийн өнгө, «Зөвхөн энэ давхар», өрөөний hover** (хөгжүүлэгчийн хүсэлт: «өнгөөр ялгаж харуулах — warning, ноцтой, хэвийн; давхрын жагсаалтыг зөвхөн давхар харуулах (button); hover үед өрөөнүүд detailed»; Phase 8.2). (1) 3D: давхрын хавтангийн хүрээ давхрын төлөвийн өнгөтэй (хэвийн — ногоон, анхааруулга — шар, ноцтой — улаан; сонголт, яаралтай байдал, hover нь давуу), өрөөний хавтгай өрөөний төлөвийн өнгөөр бага зэрэг холигдоно (`ZONE_TINT_AMOUNT`; offline/invalid саармаг). Төлөвийг нэг богино түлхүүр (`statusKey`, давхар+бүс бүрт нэг үсэг) болгож zustand-аар сонгоно — төлөв өөрчлөгдөөгүй алхамд 3D дахин зурагдахгүй (§11.3). Төлөвийн дүрэм 2D-тэй ижил (`worstValid ?? worst`). (2) Давхрын жагсаалт: мөрийн зүүн хүрээ давхрын төлөвийн өнгөтэй, өнгөний тайлбар, «Зөвхөн энэ давхар» toggle (`aria-pressed`, сонголтгүй үед идэвхгүй). Асаалттай үед `isHiddenFloor` сонгосноос бусад давхрыг сүүдэр болгож, мэдрэгч/урсгалыг нууна; clip-ийн 2 дахь хавтгай сонгосон давхрын шалнаас доошхийг тайрна. Харагдацын локал UI тул симуляцид нөлөөлөхгүй (App smoke тест `aria-pressed` товчийг зөвшөөрнө). (3) Өрөөн дээр hover → `uiStore.hoveredAreaId` → тухайн өрөөний дэлгэрэнгүй шошго (SensorNodes) ба өрөөний хүрээ тодорно; өмнө нь зөвхөн мэдрэгчийн зангилаан дээр hover ажилладаг байсан. Тест: `statusMap.test.ts`, uiStore, FloorList. |
+| D109 | 2026-12-14 | **Мэдрэгчийн editor: нэмэх, зөөх, устгах; байрлал өгөгдлийн санд** (хөгжүүлэгчийн хүсэлт: «сенсоруудыг editor хүссэн газраа дарж тавьдаг болгох (add, edit, delete); database дээрээс түүний байрлалын хэмжээг авна»; Phase 8.3). (1) `Sensor.position?: Vec3` (давхрын локал) — заавал биш: байрлуулаагүй мэдрэгчид талбар огт байхгүй тул seed-ийн тохиргоо buildingData-тай JSON-оор тэнцүү хэвээр (D107-ийн тест). (2) §5.3-ын «бүс бүрт хэмжигдэхүүн тус бүрийн нэг мэдрэгч» дүрэм хэвээр: нэмэх нь зөвхөн устгасан хэмжигдэхүүнийг (`{area}-{metric}`) буцааж нэмнэ, давхардвал 409. Гадна станцын мэдрэгчийг editor өөрчлөхгүй (агааржуулалтын удирдлага түүнд тулгуурлана). (3) Бичих эрх `EDITOR_TOKEN` secret-ээр (тогтмол хугацааны харьцуулалт); тавиагүй бол editor серверт унтраалттай (403) — нийтийн Worker-ийн өгөгдлийн санг хэн ч өөрчлөхгүй. Түлхүүрийг хөтөч зөвхөн `sessionStorage`-д. (4) Өөрчлөлтийн дараа тохиргоог дахин ачаалж runtime-ийг шинээр үүсгэнэ (App шинэ `key`-ээр дахин mount) — симуляцийн түүх шинээр эхэлнэ, сонголт (uiStore) хадгалагдана. Шууд солих (hot swap) нь runtime-д тохиргоо солих гэрээ шаардах тул хойшлуулав. (5) Устгасан мэдрэгчийн утга snapshot-д байхгүй — бүс бусад мэдрэгчээрээ ажиллана (runtime тест). (6) App smoke тест: editor анхдагчаар хаалттай (`aria-expanded` товч л харагдана, §8.7). Тест: `api-worker/test/sensors.test.ts`, `SensorEditor.test.tsx`, `sensorEditorMarkers.test.ts`, `sensorEditorStore.test.ts`. |
+| D110 | 2026-12-14 | **WebSocket: service event ба удирдлага** (хөгжүүлэгчийн хүсэлт: «service event, удирдлага websocket»; Phase 8.4). (1) Worker-т барилга бүрт нэг Durable Object (`BuildingHub`, `idFromName(buildingId)`), WebSocket Hibernation API — холболт хүлээж байх хооронд төлбөр/санах ой бага. Free plan тул `new_sqlite_classes`. (2) Service event: мэдрэгчийн editor (D109) амжилттай өөрчилсний дараа Worker `config-changed { configVersion }`-ийг бусад клиентэд (өөрчилсөн клиент `X-Client-Id`-аар хасагдана) — клиент тохиргоог дахин ачаална; тасарсан хооронд өөрчлөгдсөнийг `hello`-гийн хувилбараар мэднэ. (3) Удирдлага: симуляци клиент бүрт тусдаа (§1.3) тул серверийн симуляци биш — амжилттай командыг бусад клиент рүү дамжуулж тэд өөрийн симуляцид хэрэгжүүлнэ (`syncedRuntime`). `alert/acknowledge` (дохионы id клиент бүрт өөр) ба `simulation/reset`-ийг дамжуулахгүй. (4) Аюулгүй байдал: WebSocket-д CORS үйлчлэхгүй тул Worker Origin-ийг `FRONTEND_ORIGINS`-оор шалгана (403); мессеж бүрийг протоколоор шалгаж илүү талбарыг хаяна, ≤ 2 KB, клиент бүрт 10 секундэд 20 мессеж. Удирдлагад нэвтрэлт нэмээгүй — өмнө нь ч dashboard-ын удирдлага нийтэд нээлттэй байсан бөгөөд симуляцид л нөлөөлнө. (5) Холболтгүй (хуучин Worker, сүлжээгүй) үед апп хэвээр ажиллана — header-т «Шууд холболтгүй». Тест: `api-worker/test/hub.test.ts` (HubCore, Durable Object adapter, `/ws` маршрут, notify), `protocol.test.ts`, `realtime.test.ts`, `RealtimeStatus.test.tsx`. workerd-ийг энэ орчинд ажиллуулаагүй — жинхэнэ WebSocket-ийг deploy хийсний дараа шалгана. |
+| D111 | 2026-12-14 | **Query-ийн хурд, зардлыг бууруулах** (хөгжүүлэгчийн хүсэлт: «хамгийн их хугацаа идэж буй query-г зардал багасгах, хугацаа багасгах»; Phase 8.5). (1) Хэмжилт: хамгийн хүнд нь `GET /api/buildings/:id/config` — апп эхлэх бүрт, editor өөрчлөх бүрт, клиент бүр дахин ачаалах бүрт 5 SELECT (1 + 12 + 90 + 453 + 36 ≈ 590 мөр, D1 мөр уншилтаар тооцдог), 126 KB JSON угсралт. (2) Тохиргоо зөвхөн editor-оор өөрчлөгдөж, өөрчлөлт бүр `config_version`-ийг өсгөдөг (D109) тул хувилбар нь cache-ийн түлхүүр: ETag + `Cache-Control: no-cache` → өөрчлөгдөөгүй бол 304, бие хоосон, 1 мөр уншина. Хугацаагаар (max-age) cache хийгээгүй — editor өөрчилсний дараа хуучин тохиргоо харагдах ёсгүй. (3) Isolate-ийн санах ойд сүүлийн хувилбарын JSON бичвэр (`WeakMap<D1Database>` — binding солигдвол холилдохгүй); хувилбарыг batch-ийн өөрийн мөрөөс авна — хоёр query-ийн хооронд өөрчлөгдсөн ч шинэ өгөгдөл хуучин хувилбарын нэрээр хадгалагдахгүй. (4) Индекс: `EXPLAIN QUERY PLAN`-аар бүс ба төхөөрөмжийн query түр B-tree-д дахин эрэмбэлдэг байсныг олж, `(floor_id, sort_order)` индекс болгосон (`migrations/0003`). (5) Frontend өөрчлөгдөөгүй — `fetch`-ийн анхдагч горимд браузер өөрөө `If-None-Match` илгээнэ. Бүтэн угсралтад 1 нэмэлт хямд query (6 = 1 + 5) нэмэгдсэн нь 304/санах ойн үед 5 query хэмнэхтэй харьцуулахад бага. Тест: `api-worker/test/configCache.test.ts` (304, query тоо, санах ой, хувилбар өссөний дараа 200, индексийн төлөвлөгөө). |
+| D112 | 2026-12-14 | **Мэдрэгчийн өгөгдлийн дараалал ба 1 байтын шахалт** (хөгжүүлэгчийн хүсэлт: «sensor-ийн data queue, 100, 100-аар нийлүүлээд, дотор нь шахаад жижигрүүлээд, нэг record үүсгэнэ, 100 = 5k болох боломжтой; шахах = 1 byte дотор датанууд шахах арга»; Phase 8.6). (1) Квантчлал: утга бүрийг 1 байт (256 код; 255 = утга байхгүй, null-ийг 0 болгохгүй §5.3). Нэг жигд алхмын оронд хэсэгчилсэн шугаман муж — хэвийн мужид нарийн (температур 10…40 °C алхам 0.2, CO₂ 300…2300 ppm алхам 10, чийгшил 0.5, PM2.5 0…150 алхам 1, VOC 2), ховор өндөр утгад том алхам; ингэснээр `metricSpecs`-ийн бүх мужийг хамарна. Алдаа ≤ алхмын хагас (дэлгэцийн нарийвчлалтай ойролцоо). (2) Record: 100 хүртэлх snapshot, мэдрэгчээр дараалсан (sensor-major) байт, эхнийхээс бусад нь өмнөхөөсөө зөрүү (mod 256) — удаан өөрчлөгдөх утга ихэнхдээ 0/±1 болж deflate-raw (Web `CompressionStream`, нэмэлт сангүй) маш сайн шахна. Хэмжилт (симуляцийн жинхэнэ өгөгдөл, 453 мэдрэгч × 100): JSON 827 KB → 1 байт 45.3 KB → deflate **5.7 KB** — хүсэлтийн «100 = 5k» биелсэн. (3) Толгойд мэдрэгчийн дарааллын FNV-1a хэш: editor мэдрэгч нэмж/устгасан бол сервер 409 буцааж буруу задлахаас сэргийлнэ; дарааллыг `sensor_layouts`-д нэг удаа хадгалж, хуучин багцыг хуучин дарааллаар нь задална. (4) Хэн бичих вэ: симуляци клиент бүрт тусдаа (§1.3) тул бүх клиент илгээвэл давхардана — зөвхөн editor-ын түлхүүр оруулсан (оператор) хөтөч бичнэ; бичих эрх `EDITOR_TOKEN`-оор. (5) Хамгаалалт: шахсан бие ≤ 64 KB, задрах хэмжээг мэдрэгчийн тоогоор хязгаарлана (zip bomb), толгойг бүрэн шалгана, барилга бүрт сүүлийн 500 багц (D1-ийн хэмжээ). Илгээж чадаагүй багц ≤ 3 хүртэл дараалалд хүлээж дахин оролдоно; 401/403/409 нь дахин оролдох утгагүй тул хаягдана. Тест: `src/domain/telemetry/telemetry.test.ts`, `src/store/telemetry.test.ts`, `api-worker/test/readings.test.ts`, `SensorEditor.test.tsx` (TelemetryLine). |
+| D113 | 2026-12-14 | **UI/UX өнгөлгөө ба backend-ийн загвар** (хөгжүүлэгчийн хүсэлт: «UI, UX дээр өөрчлөх, backend-ийг загварчлах»; Phase 8.7; /impeccable audit). (1) Phase 8-ийн шинэ UI-г кодоор шалгасан (browser байхгүй орчин): focus-visible глобалаар, reduced-motion токеноор, төлөв өнгө ганцаараа биш (мөр бүрт тэмдэг + бичвэр, header-ийн цэгийн хажууд бичвэр) — зөрчил олдоогүй. Засвар: «Зөвхөн энэ давхар» товч `min-height` 28 px, утсанд 36 px (ui.css-ийн товчтой ижил); өнгөний тайлбар нарийн дэлгэцэд ороож хэвтээ гүйлгэлт үүсгэхгүй; editor-ын түлхүүрийн талбар утсанд 36 px. Давхрын жагсаалтын өнгөт зүүн хүрээ (side-tab) D100-ийн хөгжүүлэгчийн шийдвэрээр хэвээр. (2) `docs/backend.md`: бүрэлдэхүүн, D1-ийн ER диаграм, тохиргоо ачаалах (ETag), editor → WebSocket, өгөгдлийн дарааллын sequence диаграм, нэг байтын форматын хүснэгт, аюулгүй байдлын хязгаар. Харагдацыг browser дээр шалгаагүй — хөгжүүлэгч өөрийн хөтөчөөр шалгана. |

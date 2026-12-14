@@ -10,7 +10,9 @@ import { DeviceList } from '@/features/devices';
 import { EventTimeline } from '@/features/events';
 import { FloorDetails } from '@/features/floor-details';
 import { FloorList } from '@/features/floor-list';
+import { RealtimeStatus } from '@/features/realtime-status';
 import { EmergencyBar, ScenarioPanel } from '@/features/scenarios';
+import { SensorEditor } from '@/features/sensor-editor';
 import { ServerStatus } from '@/features/server-status';
 import { StatusBar } from '@/features/status-bar';
 
@@ -36,7 +38,7 @@ type RegionKey = keyof typeof common.regions;
  */
 const REGION_GROUPS: readonly { key: 'top' | 'bottom'; regions: readonly RegionKey[] }[] = [
   { key: 'top', regions: ['building3d', 'floorList', 'floorDetails', 'devices', 'alerts'] },
-  { key: 'bottom', regions: ['trends', 'events', 'scenarios'] },
+  { key: 'bottom', regions: ['trends', 'events', 'scenarios', 'sensorEditor'] },
 ];
 
 /** Хэрэгжсэн самбарууд; байхгүй бол орлуулагч (§8.7) */
@@ -49,6 +51,7 @@ const PANELS: Partial<Record<RegionKey, ComponentType>> = {
   trends: TrendChart,
   events: EventTimeline,
   scenarios: ScenarioPanel,
+  sensorEditor: SensorEditor,
 };
 
 function PlaceholderRegion({ region }: { region: RegionKey }) {
@@ -103,6 +106,8 @@ export function AppShell() {
           <StatusBar />
           {/* Backend (Cloudflare Worker)-тэй холбогдсон эсэх — REST API-аас (D105) */}
           <ServerStatus />
+          {/* Шууд холболт (WebSocket, D110) — бусад дэлгэцийн удирдлага ба тохиргооны өөрчлөлт */}
+          <RealtimeStatus />
           <p className="sim-badge">
             <span className="sim-badge__dot" aria-hidden="true" />
             {common.simulationBadge}

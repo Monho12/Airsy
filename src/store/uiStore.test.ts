@@ -54,3 +54,22 @@ describe('uiStore (§10.3)', () => {
     expect(() => floorIdOfArea('F12')).toThrow();
   });
 });
+
+describe('uiStore — өрөөний hover ба давхар тусгаарлах (D108)', () => {
+  beforeEach(() => {
+    useUiStore.setState(initialUiState);
+  });
+
+  it('hoverArea нь hover хийсэн өрөөг хадгалж, null-аар цэвэрлэнэ', () => {
+    useUiStore.getState().hoverArea('F07-A');
+    expect(useUiStore.getState().hoveredAreaId).toBe('F07-A');
+    useUiStore.getState().hoverArea(null);
+    expect(useUiStore.getState().hoveredAreaId).toBeNull();
+  });
+
+  it('setOnlySelectedFloor асаах/унтраах', () => {
+    expect(useUiStore.getState().onlySelectedFloor).toBe(false);
+    useUiStore.getState().setOnlySelectedFloor(true);
+    expect(useUiStore.getState().onlySelectedFloor).toBe(true);
+  });
+});

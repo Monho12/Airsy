@@ -34,7 +34,7 @@ import {
   streamlineStreakSpeed,
 } from './animationData';
 import { emergencyFloorRole } from './emergencyData';
-import { isAboveSelected } from './selection';
+import { isHiddenFloor } from './selection';
 import { useAmbientFrame } from './useAmbientFrame';
 import type { BuildingLayout } from './layout';
 import type { SceneColors } from './sceneColors';
@@ -227,7 +227,7 @@ export function Airflow({
     const snapshot = useLiveStore.getState().snapshot;
     const devices = snapshot?.devices ?? null;
     const emergency = snapshot?.control.emergency ?? null;
-    const selectedFloorId = useUiStore.getState().selectedFloorId;
+    const { selectedFloorId, onlySelectedFloor } = useUiStore.getState();
     const dt = Math.min(delta, MAX_DELTA);
     const counts = u.uCount!.value as number[];
     const airflows = u.uAirflow!.value as number[];
@@ -236,8 +236,8 @@ export function Airflow({
     const fire = u.uFire!.value as number[];
     let moving = false;
     floors.forEach((floor, f) => {
-      // Сонгосон давхрын дээрх давхрын урсгал нуугдана (D88)
-      const airflow = isAboveSelected(floor.floorId, selectedFloorId)
+      // Сонгосон давхрын дээрх давхрын урсгал нуугдана (D88); «Зөвхөн энэ давхар» үед бусад бүх давхрынх (D108)
+      const airflow = isHiddenFloor(floor.floorId, selectedFloorId, onlySelectedFloor)
         ? 0
         : floorAirflow(devices, config, floor.floorId);
       counts[f] = streamlineCount(airflow);

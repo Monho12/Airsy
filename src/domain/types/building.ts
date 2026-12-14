@@ -147,4 +147,9 @@ export interface Sensor {
   metric: MetricType;
   unit: MetricUnit;
   location: 'indoor' | 'outdoor';
+  /**
+   * Editor-оор байрлуулсан байрлал — давхрын локал координат, метр (D109). Байхгүй бол бүсийн `markerPosition`-д.
+   * Гадна мэдрэгчид хэзээ ч байхгүй.
+   */
+  position?: Vec3;
 }

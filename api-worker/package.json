@@ -6,7 +6,12 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "db:seed:generate": "esbuild scripts/generate-seed.ts --bundle --platform=node --format=esm --log-level=warning | node --input-type=module",
+    "db:migrate:local": "wrangler d1 migrations apply aeris-db --local",
+    "db:seed:local": "wrangler d1 execute aeris-db --local --file=seed.sql",
+    "db:migrate:remote": "wrangler d1 migrations apply aeris-db --remote",
+    "db:seed:remote": "wrangler d1 execute aeris-db --remote --file=seed.sql"
   },
   "devDependencies": {
     "wrangler": "4.161.0"

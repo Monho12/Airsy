@@ -19,6 +19,11 @@ export const common = {
   floorAlertCount: (count: number) => `${count} дохио`,
   noFloorSelected: 'Жагсаалтаас давхар сонгоно уу.',
   floorListHint: '↑/↓ — давхар солих, Home/End — эхний/сүүлийн давхар',
+  /** Зөвхөн сонгосон давхрыг 3D-д харуулах товч (D108) */
+  onlySelectedFloor: 'Зөвхөн энэ давхар',
+  onlySelectedFloorHint: 'Эхлээд давхар сонгоно уу',
+  /** Давхрын жагсаалтын өнгөний тайлбар (D108) */
+  statusLegend: 'Өнгөний тайлбар',
   /** Бүсийн гарчгийн мөр (FR-M1): «Хэмжсэн: 09:10:00 · Холбогдсон» */
   measuredAt: 'Хэмжсэн',
   connection: {
@@ -136,6 +141,16 @@ export const common = {
     trends: 'Хандлага',
     events: 'Үйл явдлын түүх',
     scenarios: 'Сценари',
+    sensorEditor: 'Мэдрэгч засварлах',
+  },
+  /** Шууд холболт (WebSocket, D110) — header-т */
+  realtime: {
+    connecting: 'Шууд холболт: холбогдож байна…',
+    online: (clients: number) =>
+      clients > 1 ? `Шууд холболт: ${clients} дэлгэц` : 'Шууд холболт: идэвхтэй',
+    offline: 'Шууд холболтгүй',
+    title:
+      'Өөр дэлгэцийн удирдлагын команд ба тохиргооны өөрчлөлт энд шууд ирнэ. Холболтгүй үед симуляци хэвээр ажиллана.',
   },
   /** Backend (Cloudflare Worker, D105)-тэй холболтын тэмдэг — header-т */
   server: {

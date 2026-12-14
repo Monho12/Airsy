@@ -36,9 +36,9 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          // Backend (Cloudflare Worker)-ийн барилгын өгөгдлийн тест (D106)
+          // Backend (Cloudflare Worker)-ийн тест: барилгын өгөгдөл (D106), D1 дээрх API (D107)
           name: 'api',
-          include: ['api-worker/src/**/*.test.ts'],
+          include: ['api-worker/src/**/*.test.ts', 'api-worker/test/**/*.test.ts'],
           environment: 'node',
         },
       },

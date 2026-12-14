@@ -1,23 +1,83 @@
 // Апп-ын эхлэх цэг. `LocalSimulationRuntime`-ийг үүсгэх цорын ганц газар (§9.3); React-аас гадна нэг удаа үүсгэх тул
 // StrictMode-ийн давхар mount хоёр давталт үүсгэхгүй (§11.5). Store adapter-аар холбоод автоматаар эхэлнэ (D73).
-// Барилгын өгөгдөл frontend-д БАЙХГҮЙ (D106): эхлээд backend-ийн `GET /api/config`-оос ачаална, дараа нь л
+// Барилгын өгөгдөл frontend-д БАЙХГҮЙ (D106): эхлээд backend-ийн `GET /api/buildings/:id/config`-оос (D1, D107) ачаална, дараа нь л
 // симуляци ба UI эхэлнэ. Сервер ажиллахгүй бол «Дахин оролдох» дэлгэц.
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from '@/app/App';
 import { StartupScreen } from '@/app/StartupScreen';
+import type { BuildingConfig } from '@/domain/config/building';
 import { LocalSimulationRuntime } from '@/domain/runtime/LocalSimulationRuntime';
 import { fetchBuildingConfig } from '@/features/server-status';
 import { connectRuntime } from '@/store/adapter';
+import { API_URL, BUILDING_ID } from '@/store/apiEndpoint';
 import { setBuildingConfig } from '@/store/buildingConfig';
+import { registerBuildingReloader, reloadBuilding } from '@/store/buildingReload';
+import { RealtimeClient, realtimeUrl } from '@/store/realtime';
 import { registerRuntime } from '@/store/runtime';
+import { useLiveStore } from '@/store/liveStore';
+import { createSyncedRuntime, type SyncedRuntime } from '@/store/syncedRuntime';
+import { TelemetryRecorder } from '@/store/telemetry';
 
 import '@/styles/globals.css';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('#root элемент олдсонгүй');
 const root = createRoot(container);
+
+let generation = 0;
+let runtime: LocalSimulationRuntime | null = null;
+let synced: SyncedRuntime | null = null;
+let disconnect: (() => void) | null = null;
+let recorder: TelemetryRecorder | null = null;
+
+// Мэдрэгчийн өгөгдлийн дараалал (D112): snapshot бүрийг бичигч рүү; 100 болмогц нэг шахсан record серверт
+useLiveStore.subscribe((state) => {
+  if (state.snapshot !== null) recorder?.push(state.snapshot);
+});
+
+/**
+ * Шууд холболт (D110): өөр клиент тохиргоог өөрчилбөл дахин ачаална, удирдлагын командыг өөрийн симуляцид
+ * хэрэгжүүлнэ. Тохиргоо дахин ачаалагдахад ч нэг л холболт (runtime-ээс тусдаа).
+ */
+const realtime = new RealtimeClient({
+  url: realtimeUrl(API_URL, BUILDING_ID),
+  onConfigChanged: () => reloadBuilding().catch(() => undefined),
+  onControl: (command) => void synced?.applyRemote(command),
+});
+
+/**
+ * Тохиргоогоор симуляцийг (дахин) эхлүүлж App-ыг зурна. Дахин ачаалахад (мэдрэгчийн editor, D109) хуучин runtime-ийг
+ * зогсоож, шинэ `key`-ээр App-ыг бүхэлд нь дахин mount хийнэ — 3D layout ба selector-ууд шинэ тохиргоог уншина.
+ * UI-ийн сонголт (uiStore) хадгалагдана; симуляцийн түүх шинээр эхэлнэ.
+ */
+function startBuilding(config: BuildingConfig): void {
+  runtime?.stop();
+  disconnect?.();
+  // Тохиргоог store-д тавьсны ДАРАА л runtime ба UI (тэд `getBuildingConfig()`-оор уншина)
+  setBuildingConfig(config);
+  // Мэдрэгч нэмэгдсэн/устсан бол дараалал өөр — бичигчийг шинэ тохиргоогоор
+  recorder?.stop();
+  recorder = new TelemetryRecorder({ config });
+  runtime = new LocalSimulationRuntime({ config });
+  // UI бүрхүүлээр dispatch хийнэ — амжилттай удирдлагын команд бусад клиент рүү (D110)
+  synced = createSyncedRuntime(runtime, (command) => realtime.sendControl(command));
+  registerRuntime(synced);
+  disconnect = connectRuntime(runtime);
+  runtime.start();
+  generation += 1;
+
+  root.render(
+    <StrictMode>
+      <App key={generation} />
+    </StrictMode>,
+  );
+}
+
+registerBuildingReloader(async () => {
+  startBuilding(await fetchBuildingConfig());
+});
 
 async function boot(): Promise<void> {
   root.render(<StartupScreen state="loading" />);
@@ -28,19 +88,8 @@ async function boot(): Promise<void> {
     root.render(<StartupScreen state="error" onRetry={() => void boot()} />);
     return;
   }
-
-  // Тохиргоог store-д тавьсны ДАРАА л runtime ба UI (тэд `getBuildingConfig()`-оор уншина)
-  setBuildingConfig(config);
-  const runtime = new LocalSimulationRuntime({ config });
-  registerRuntime(runtime);
-  connectRuntime(runtime);
-  runtime.start();
-
-  root.render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  );
+  startBuilding(config);
+  realtime.start();
 }
 
 void boot();

@@ -51,9 +51,12 @@ describe('App shell (smoke)', () => {
 
   it('товч, холбоос, оролт байхгүй — Phase 2-т төлөв өөрчлөх удирдлага хориотой (§8.7, §13)', () => {
     renderWith();
-    // Зөвхөн шүүлтийн нээгддэг хэсгийн товч (D101) — локал UI, симуляцид нөлөөлөхгүй
+    // Зөвхөн шүүлтийн нээгддэг хэсгийн товч (D101) ба харагдацын toggle («Зөвхөн энэ давхар», D108) — локал UI,
+    // симуляцид нөлөөлөхгүй
     expect(
-      screen.queryAllByRole('button').filter((b) => !b.hasAttribute('aria-expanded')),
+      screen
+        .queryAllByRole('button')
+        .filter((b) => !b.hasAttribute('aria-expanded') && !b.hasAttribute('aria-pressed')),
     ).toHaveLength(0);
     expect(screen.queryAllByRole('link')).toHaveLength(0);
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);
