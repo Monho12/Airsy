@@ -60,7 +60,10 @@ function createStatement(
     db.queryCount += 1;
     return raw.prepare(query);
   };
-  const args = params as SQLInputValue[];
+  // D1 BLOB-ийг `ArrayBuffer`-аар авдаг; node:sqlite `Uint8Array` хүлээнэ (D112)
+  const args = params.map((value) =>
+    value instanceof ArrayBuffer ? new Uint8Array(value) : value,
+  ) as SQLInputValue[];
   return {
     bind: (...values) => createStatement(db, raw, query, values),
     first: async <T>() => (run().get(...args) as T | undefined) ?? null,

@@ -12,6 +12,8 @@ import type { MetricType } from '@/domain/types';
 import { getBuildingConfig } from '@/store/buildingConfig';
 import { reloadBuilding } from '@/store/buildingReload';
 import { useSensorEditorStore, type PlacedPoint } from '@/store/sensorEditorStore';
+import { MAX_FRAMES_PER_BATCH, useTelemetryStore } from '@/store/telemetry';
+import { EDITOR_TOKEN_STORAGE_KEY, readEditorToken, writeEditorToken } from '@/store/editorToken';
 import { useUiStore } from '@/store/uiStore';
 
 import { createSensor, deleteSensor, fetchSensors, moveSensor, SensorApiError } from './api';
@@ -20,24 +22,30 @@ import './SensorEditor.css';
 
 const t = mn.sensorEditor;
 
-/** Түлхүүрийг зөвхөн энэ tab-ийн session-д (localStorage биш — хөтөч хаахад устна) */
-export const TOKEN_STORAGE_KEY = 'aeris.editorToken';
+/** Түлхүүрийг зөвхөн энэ tab-ийн session-д (store/editorToken.ts) */
+export const TOKEN_STORAGE_KEY = EDITOR_TOKEN_STORAGE_KEY;
+const readToken = readEditorToken;
+const writeToken = writeEditorToken;
 
-function readToken(): string {
-  try {
-    return sessionStorage.getItem(TOKEN_STORAGE_KEY) ?? '';
-  } catch {
-    return '';
-  }
-}
+const kb = (bytes: number) => formatNumberMn(bytes / 1024, 1);
 
-function writeToken(value: string): void {
-  try {
-    if (value === '') sessionStorage.removeItem(TOKEN_STORAGE_KEY);
-    else sessionStorage.setItem(TOKEN_STORAGE_KEY, value);
-  } catch {
-    // Хувийн горимд storage хаалттай байж болно — түлхүүр зөвхөн санах ойд үлдэнэ
+/** Мэдрэгчийн өгөгдлийн дарааллын төлөв (D112): хэдэн snapshot цугласан, хэдэн багц хадгалсан, хэр шахагдсан */
+export function TelemetryLine() {
+  const state = useTelemetryStore();
+  if (state.status === 'off') return <p className="sensor-editor__hint">{t.telemetry.off}</p>;
+  if (state.status === 'error') {
+    return (
+      <p className="sensor-editor__telemetry sensor-editor__telemetry--error">
+        {t.telemetry.error(state.pending)}
+      </p>
+    );
   }
+  const parts = [t.telemetry.recording(state.frames, MAX_FRAMES_PER_BATCH)];
+  if (state.saved > 0) parts.push(t.telemetry.saved(state.saved));
+  if (state.lastBytes !== null && state.lastRawBytes !== null) {
+    parts.push(t.telemetry.size(kb(state.lastBytes), kb(state.lastRawBytes)));
+  }
+  return <p className="sensor-editor__telemetry">{parts.join(' · ')}</p>;
 }
 
 /** HTTP статусыг хэрэглэгчийн мессеж болгоно */
@@ -180,6 +188,7 @@ export function SensorEditor() {
         <p id={tokenHintId} className="sensor-editor__hint">
           {t.tokenHint}
         </p>
+        <TelemetryLine />
 
         {area === undefined ? (
           <p className="sensor-editor__hint">{t.selectRoom}</p>

@@ -69,7 +69,7 @@ npx wrangler secret put EDITOR_TOKEN            # мэдрэгчийн editor-ы
 npm run deploy                                  # Worker-ийг байршуулна
 ```
 
-Шинэ migration нэмэгдсэн бол (жишээ нь `0002_add_sensor_position.sql`, `0003_index_sort_order.sql`) зөвхөн `npm run db:migrate:remote` ажиллуулна —
+Шинэ migration нэмэгдсэн бол (жишээ нь `0003_index_sort_order.sql`, `0004_create_reading_batches.sql`) зөвхөн `npm run db:migrate:remote` ажиллуулна —
 `db:seed:remote`-ийг дахин ажиллуулбал editor-оор хийсэн өөрчлөлт устаж анхны өгөгдөл руу буцна.
 
 Локалд турших: `npm --prefix api-worker run db:migrate:local`, `npm --prefix api-worker run db:seed:local`, дараа нь
@@ -87,9 +87,15 @@ npm run deploy                                  # Worker-ийг байршуул
 | `POST /api/buildings/:id/sensors`             | Мэдрэгч нэмэх `{ areaCode, metric, position }` 🔑      |
 | `PUT /api/buildings/:id/sensors/:sensorId`    | Мэдрэгч зөөх `{ position }` 🔑                         |
 | `DELETE /api/buildings/:id/sensors/:sensorId` | Мэдрэгч устгах 🔑                                      |
+| `POST /api/buildings/:id/readings`            | 100 snapshot-ийн шахсан багц (binary) 🔑               |
+| `GET /api/buildings/:id/readings`             | Сүүлийн багцууд (хэмжээ, шахалт)                       |
+| `GET /api/buildings/:id/readings/:batchId`    | Багцыг задалж утгын цуваа (`?sensor=F07-A-co2`)        |
 
 `GET /api/buildings/:id/ws` — шууд холболт (WebSocket, Durable Object): өөр дэлгэцийн удирдлагын команд ба
 мэдрэгчийн өөрчлөлтийн мэдэгдэл. Header-т «Шууд холболт: N дэлгэц» гэж харагдана; холболтгүй үед симуляци хэвээр.
+
+Мэдрэгчийн өгөгдлийн дараалал: editor-ын түлхүүр оруулсан хөтөч snapshot бүрийн утгыг цуглуулж, 100 болмогц утга бүрийг
+1 байтаар шахаад нэг record болгон хадгална (453 мэдрэгч × 100 snapshot: JSON ~830 KB → ~5.7 KB).
 
 🔑 — `Authorization: Bearer <EDITOR_TOKEN>` толгой шаардана. Dashboard-ын доод хэсгийн «Мэдрэгч засварлах» самбараас
 түлхүүрээ оруулж, өрөө сонгоод «Нэмэх / Зөөх» дарж 3D дээр өрөөний шалан дээр дарна.

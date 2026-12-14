@@ -6,6 +6,12 @@ import type { D1Database } from './db';
 import { BuildingHub } from './hub';
 import { lookupBuildingConfig } from './configCache';
 import { getBuildingSummary, getConfigVersion, listBuildings } from './repository';
+import {
+  MAX_COMPRESSED_BYTES,
+  getReadingBatch,
+  listReadingBatches,
+  saveReadingBatch,
+} from './readings';
 import { createSensor, deleteSensor, listSensors, moveSensor, type SensorResult } from './sensors';
 
 export interface Env {
@@ -201,6 +207,44 @@ async function route(request: Request, env: Env, origin: string | null): Promise
     const moved = await moveSensor(env.DB, buildingId, sensorId, parsed.body);
     if (moved.ok) await notifyConfigChanged(request, env, buildingId);
     return fromResult(moved, 200, origin);
+  }
+
+  // Мэдрэгчийн өгөгдлийн шахсан багц (D112): /api/buildings/:id/readings[/:batchId]
+  const readingMatch = /^\/api\/buildings\/([^/]+)\/readings(?:\/([^/]+))?$/.exec(pathname);
+  if (readingMatch !== null) {
+    const buildingId = parseId(readingMatch[1] ?? '');
+    if (buildingId === null) return json({ error: 'Invalid building id' }, 400, origin);
+    const batchText = readingMatch[2];
+    const params = new URL(request.url).searchParams;
+
+    if (batchText !== undefined) {
+      if (method !== 'GET') return methodNotAllowed(origin);
+      const batchId = parseId(batchText);
+      if (batchId === null) return json({ error: 'Invalid batch id' }, 400, origin);
+      return fromResult(
+        await getReadingBatch(env.DB, buildingId, batchId, params.get('sensor')),
+        200,
+        origin,
+      );
+    }
+    if (method === 'GET') {
+      const limitText = params.get('limit') ?? '20';
+      const limit = /^\d{1,3}$/.test(limitText)
+        ? Math.min(100, Math.max(1, Number(limitText)))
+        : 20;
+      const batches = await listReadingBatches(env.DB, buildingId, limit);
+      return batches === null
+        ? json({ error: 'Building not found' }, 404, origin)
+        : json(batches, 200, origin);
+    }
+    if (method !== 'POST') return methodNotAllowed(origin);
+    const denied = editorAuthError(request, env, origin);
+    if (denied !== null) return denied;
+    // Content-Length-ээр эрт татгалзана (бүтэн биеийг уншихгүй); дараа нь бодит хэмжээгээр дахин шалгана
+    const declared = Number(request.headers.get('Content-Length') ?? '0');
+    if (declared > MAX_COMPRESSED_BYTES) return json({ error: 'Body too large' }, 413, origin);
+    const body = new Uint8Array(await request.arrayBuffer());
+    return fromResult(await saveReadingBatch(env.DB, buildingId, body), 201, origin);
   }
 
   // Бусад зам бүгд зөвхөн уншина

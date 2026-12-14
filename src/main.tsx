@@ -16,7 +16,9 @@ import { setBuildingConfig } from '@/store/buildingConfig';
 import { registerBuildingReloader, reloadBuilding } from '@/store/buildingReload';
 import { RealtimeClient, realtimeUrl } from '@/store/realtime';
 import { registerRuntime } from '@/store/runtime';
+import { useLiveStore } from '@/store/liveStore';
 import { createSyncedRuntime, type SyncedRuntime } from '@/store/syncedRuntime';
+import { TelemetryRecorder } from '@/store/telemetry';
 
 import '@/styles/globals.css';
 
@@ -28,6 +30,12 @@ let generation = 0;
 let runtime: LocalSimulationRuntime | null = null;
 let synced: SyncedRuntime | null = null;
 let disconnect: (() => void) | null = null;
+let recorder: TelemetryRecorder | null = null;
+
+// Мэдрэгчийн өгөгдлийн дараалал (D112): snapshot бүрийг бичигч рүү; 100 болмогц нэг шахсан record серверт
+useLiveStore.subscribe((state) => {
+  if (state.snapshot !== null) recorder?.push(state.snapshot);
+});
 
 /**
  * Шууд холболт (D110): өөр клиент тохиргоог өөрчилбөл дахин ачаална, удирдлагын командыг өөрийн симуляцид
@@ -49,6 +57,9 @@ function startBuilding(config: BuildingConfig): void {
   disconnect?.();
   // Тохиргоог store-д тавьсны ДАРАА л runtime ба UI (тэд `getBuildingConfig()`-оор уншина)
   setBuildingConfig(config);
+  // Мэдрэгч нэмэгдсэн/устсан бол дараалал өөр — бичигчийг шинэ тохиргоогоор
+  recorder?.stop();
+  recorder = new TelemetryRecorder({ config });
   runtime = new LocalSimulationRuntime({ config });
   // UI бүрхүүлээр dispatch хийнэ — амжилттай удирдлагын команд бусад клиент рүү (D110)
   synced = createSyncedRuntime(runtime, (command) => realtime.sendControl(command));

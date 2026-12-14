@@ -8,10 +8,11 @@ import { API_URL, BUILDING_ID } from '@/store/apiEndpoint';
 import { registerBuildingReloader } from '@/store/buildingReload';
 import { initialRealtimeState, useRealtimeStore } from '@/store/realtime';
 import { initialSensorEditorState, useSensorEditorStore } from '@/store/sensorEditorStore';
+import { initialTelemetryState, useTelemetryStore } from '@/store/telemetry';
 import { initialUiState, useUiStore } from '@/store/uiStore';
 import { buildingConfig } from '@/test/domain/building';
 
-import { errorMessage, TOKEN_STORAGE_KEY } from './SensorEditor';
+import { errorMessage, TelemetryLine, TOKEN_STORAGE_KEY } from './SensorEditor';
 import { SensorApiError } from './api';
 import { SensorEditor } from './SensorEditor';
 
@@ -139,5 +140,35 @@ describe('SensorEditor (D109)', () => {
     expect(errorMessage(new SensorApiError(404))).toBe(t.errors.notFound);
     expect(errorMessage(new SensorApiError(500))).toBe(t.errors.generic);
     expect(errorMessage(new TypeError('fetch failed'))).toBe(t.errors.network);
+  });
+});
+
+describe('TelemetryLine (D112)', () => {
+  afterEach(() => {
+    useTelemetryStore.setState(initialTelemetryState);
+  });
+
+  it('түлхүүргүй үед юу хийхийг тайлбарлана', () => {
+    render(<TelemetryLine />);
+    expect(screen.getByText(mn.sensorEditor.telemetry.off)).toBeInTheDocument();
+  });
+
+  it('бичиж байх үед цугласан тоо, хадгалсан багц, хэмжээ', () => {
+    useTelemetryStore.setState({
+      status: 'recording',
+      frames: 37,
+      saved: 2,
+      lastBytes: 5693,
+      lastRawBytes: 45324,
+    });
+    render(<TelemetryLine />);
+    expect(screen.getByText(/37\/100/)).toHaveTextContent('хадгалсан 2 багц');
+    expect(screen.getByText(/37\/100/)).toHaveTextContent('5.6 KB (шахахаас өмнө 44.3 KB)');
+  });
+
+  it('алдаа гарвал хүлээж буй тоог харуулна', () => {
+    useTelemetryStore.setState({ status: 'error', pending: 2 });
+    render(<TelemetryLine />);
+    expect(screen.getByText(mn.sensorEditor.telemetry.error(2))).toBeInTheDocument();
   });
 });
