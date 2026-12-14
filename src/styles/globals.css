@@ -18,6 +18,8 @@ html {
   /* Хөтчийн өөрийн элементүүд (checkbox, range, курсор) палитраар (D124) */
   accent-color: var(--color-accent);
   caret-color: var(--color-accent);
+  /* Гүйлгэх зурвас бүх хэсэгт нэг өнгөөр (удамшдаг шинж) — самбар, dialog, жагсаалт хөтчийн цайвар зурвасгүй */
+  scrollbar-color: var(--color-border-strong) transparent;
   -webkit-text-size-adjust: 100%;
 }
 

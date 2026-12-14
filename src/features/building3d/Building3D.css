@@ -120,7 +120,8 @@
 
 .sensor-card__row[data-status='offline'] dd,
 .sensor-card__row[data-status='invalid'] dd {
-  color: var(--color-status-offline);
+  /* offline өнгө зөвхөн тэмдэгт (§8.3); «—» бичвэр text-muted (surface-1 дээр 5.79) */
+  color: var(--color-text-muted);
 }
 
 .sensor-card__note {

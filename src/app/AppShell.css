@@ -668,3 +668,33 @@
   color: var(--color-text-secondary);
   font-size: var(--font-size-13);
 }
+
+/*
+ * ---------- Дарах мөчийн хариу (UI өнгөлгөө) ----------
+ * Shell-ийн бүх товч .ui-button-тэй ижлээр дарахад 0.97 хүртэл бага зэрэг шахагдана — хулгана, хуруугаар дарсан нь
+ * мэдрэгдэнэ. Файлын төгсгөлд: дээрх `transition` бичлэгүүдийг бүрэн орлоно. Хөдөлгөөн багасгах үед токен 0 ms тул шууд.
+ */
+.sim-toggle,
+.side-drawer__close,
+.building3d-reset,
+.detail-tabs__tab,
+.shell-button {
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    scale var(--motion-fast) var(--ease-standard);
+}
+
+.sim-toggle:active,
+.side-drawer__close:active,
+.building3d-reset:active,
+.detail-tabs__tab:active,
+.shell-button:active {
+  scale: 0.97;
+}
+
+.side-drawer__close:active,
+.building3d-reset:active {
+  background: var(--color-surface-3);
+}

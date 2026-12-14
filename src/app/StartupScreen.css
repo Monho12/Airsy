@@ -13,23 +13,86 @@
 }
 
 .startup__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   color: var(--color-text-primary);
   font-size: var(--font-size-20);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-label);
+}
+
+.startup__mark {
+  color: var(--color-accent);
+}
+
+/*
+ * Ачаалах зурвас (UI өнгөлгөө): өмнө нь зөвхөн бичвэр байсан тул удаан сервер дээр «гацсан уу?» гэж харагддаг байв.
+ * Хэзээ дуусахыг мэдэхгүй тул хувьгүй — accent хэсэг зурвасын дагуу гүйнэ (≈ 1.4 с, анивчихгүй, §8.5).
+ */
+.startup__progress {
+  position: relative;
+  width: 160px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-surface-3);
+}
+
+.startup__progress-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  animation: startup-progress 1.4s var(--ease-standard) infinite;
+}
+
+@keyframes startup-progress {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 250% 0;
+  }
+}
+
+/* Хөдөлгөөн багасгах: зурвас хөдөлгөөнгүй, төвд — ачаалж буйг бичвэр хэлнэ */
+@media (prefers-reduced-motion: reduce) {
+  .startup__progress-bar {
+    left: 30%;
+    animation: none;
+  }
 }
 
 .startup__error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
   max-width: 36rem;
 }
 
-.startup__title {
-  margin: 0 0 var(--space-2);
+.startup__error-icon {
+  margin-bottom: var(--space-1);
   color: var(--color-status-critical);
+}
+
+.startup__title {
+  margin: 0;
+  color: var(--color-text-primary);
   font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
 }
 
 .startup__hint {
+  margin-top: var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--font-size-12);
+  overflow-wrap: anywhere;
+}
+
+.startup__hint code {
+  font-family: var(--font-mono);
 }

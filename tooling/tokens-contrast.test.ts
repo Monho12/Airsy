@@ -98,6 +98,8 @@ const matrix: { fg: string; min: number; cells: Cell[] }[] = [
 const onFill: { fg: string; bg: string; expected: Cell }[] = [
   { fg: 'on-fill', bg: 'status-warning', expected: 10.85 },
   { fg: 'on-fill', bg: 'accent', expected: 10.61 },
+  // Асаалттай «Автомат» товчны hover: accent-strong дүүргэлт дээр бараан бичвэр (UI өнгөлгөө)
+  { fg: 'on-fill', bg: 'accent-strong', expected: 13.23 },
   { fg: 'on-fill', bg: 'status-normal', expected: 9.99 },
   { fg: 'on-fill', bg: 'status-critical', expected: 7.38 },
   { fg: 'on-fill', bg: 'status-critical-fill', expected: 5.23 },
