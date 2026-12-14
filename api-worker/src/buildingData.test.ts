@@ -7,7 +7,7 @@ import { indoorThresholds } from '@/domain/config/thresholds';
 
 import { buildingConfig, createBuildingConfig, DIRECTOR_FLOOR_LEVEL } from './buildingData';
 
-describe('GET /api/config-ийн хариу (D106)', () => {
+describe('BuildingConfig-ийн JSON (D106; seed ба API-ийн хариу)', () => {
   it('BuildingConfig нь JSON-оор алдагдалгүй дамжина (функц, undefined, Map байхгүй)', () => {
     expect(JSON.parse(JSON.stringify(buildingConfig))).toEqual(buildingConfig);
   });

@@ -1,40 +1,16 @@
 // AERIS API Worker — Cloudflare Worker дээрх энгийн REST API (D105).
 // Static frontend өгөгдлөө эндээс `fetch`-ээр авна. Worker зөвхөн JSON буцаана, HTML хэзээ ч биш.
-// Барилгын бүх өгөгдөл ЗӨВХӨН энд (buildingData.ts) байна — frontend өөрөө барилгын өгөгдөлгүй (D106).
-import { buildingConfig } from './buildingData';
+// Барилгын өгөгдөл D1 өгөгдлийн санд (D107) — frontend өөрөө барилгын өгөгдөлгүй (D106).
+// SQL нь `repository.ts`-д; энд зөвхөн маршрут, CORS, хариуны хэлбэр.
+import type { D1Database } from './db';
+import { getBuildingSummary, listBuildings, loadBuildingConfig } from './repository';
 
-interface Env {
+export interface Env {
   /** Зөвшөөрсөн frontend-ийн origin-ууд, таслалаар тусгаарласан (wrangler.jsonc → vars) */
   FRONTEND_ORIGINS: string;
+  /** D1 өгөгдлийн сан (wrangler.jsonc → d1_databases, binding "DB") */
+  DB: D1Database;
 }
-
-/** GET /api/building-ийн хариу — товч мэдээлэл (header-ийн холболтын тэмдэгт). Хэлбэр нь `src/features/server-status/api.ts`-тэй ижил. */
-function createBuildingSummary() {
-  const { building, floors } = buildingConfig;
-  return {
-    id: building.id,
-    name: building.name,
-    floorCount: building.floorIds.length,
-    floors: building.floorIds.flatMap((floorId) => {
-      const floor = floors[floorId];
-      if (floor === undefined) return [];
-      return [
-        {
-          id: floor.id,
-          level: floor.level,
-          name: floor.name,
-          usage: floor.usage,
-          areaCount: floor.areaIds.length,
-        },
-      ];
-    }),
-  };
-}
-
-// Тохиргоо өөрчлөгддөггүй тул нэг л удаа тооцно
-const BUILDING_SUMMARY = createBuildingSummary();
-// Бүтэн тохиргоог нэг удаа JSON болгоно (~ хэдэн зуун KB) — хүсэлт бүрт дахин тооцохгүй
-const BUILDING_CONFIG_JSON = JSON.stringify(buildingConfig);
 
 /** Хүсэлтийн Origin зөвшөөрөгдсөн бол түүнийг буцаана, үгүй бол null */
 function allowedOrigin(request: Request, env: Env): string | null {
@@ -57,13 +33,41 @@ function corsHeaders(origin: string | null): Headers {
 }
 
 function json(body: unknown, status: number, origin: string | null): Response {
-  return jsonText(JSON.stringify(body), status, origin);
-}
-
-function jsonText(text: string, status: number, origin: string | null): Response {
   const headers = corsHeaders(origin);
   headers.set('Content-Type', 'application/json; charset=utf-8');
-  return new Response(text, { status, headers });
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+/** `/api/buildings/:id…` замаас тоон id-г задлана. Эерэг бүхэл тоо биш бол null. */
+function parseId(text: string): number | null {
+  if (!/^[1-9]\d{0,9}$/.test(text)) return null;
+  return Number(text);
+}
+
+async function route(pathname: string, env: Env, origin: string | null): Promise<Response> {
+  if (pathname === '/api') return json({ message: 'AERIS API Worker' }, 200, origin);
+  if (pathname === '/api/health') return json({ ok: true }, 200, origin);
+  if (pathname === '/api/buildings') return json(await listBuildings(env.DB), 200, origin);
+
+  // /api/buildings/:id ба /api/buildings/:id/config
+  const match = /^\/api\/buildings\/([^/]+)(\/config)?$/.exec(pathname);
+  if (match !== null) {
+    const buildingId = parseId(match[1] ?? '');
+    if (buildingId === null) return json({ error: 'Invalid building id' }, 400, origin);
+
+    if (match[2] === '/config') {
+      const loaded = await loadBuildingConfig(env.DB, buildingId);
+      return loaded === null
+        ? json({ error: 'Building not found' }, 404, origin)
+        : json(loaded.config, 200, origin);
+    }
+    const summary = await getBuildingSummary(env.DB, buildingId);
+    return summary === null
+      ? json({ error: 'Building not found' }, 404, origin)
+      : json(summary, 200, origin);
+  }
+
+  return json({ error: 'Not found' }, 404, origin);
 }
 
 export default {
@@ -79,18 +83,12 @@ export default {
     }
 
     const { pathname } = new URL(request.url);
-    switch (pathname) {
-      case '/api':
-        return json({ message: 'AERIS API Worker' }, 200, origin);
-      case '/api/health':
-        return json({ ok: true }, 200, origin);
-      case '/api/building':
-        return json(BUILDING_SUMMARY, 200, origin);
-      // Барилгын бүтэн тохиргоо: давхар, бүс, өрөө, мэдрэгч, төхөөрөмж, 3D байрлал (BuildingConfig, §10)
-      case '/api/config':
-        return jsonText(BUILDING_CONFIG_JSON, 200, origin);
-      default:
-        return json({ error: 'Not found' }, 404, origin);
+    try {
+      return await route(pathname, env, origin);
+    } catch (error) {
+      // Өгөгдлийн сангийн алдааг дотоод мэдээлэлгүйгээр 500 болгоно (лог-д бүтнээр)
+      console.error(error);
+      return json({ error: 'Internal error' }, 500, origin);
     }
   },
 };

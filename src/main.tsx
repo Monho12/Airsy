@@ -1,6 +1,6 @@
 // Апп-ын эхлэх цэг. `LocalSimulationRuntime`-ийг үүсгэх цорын ганц газар (§9.3); React-аас гадна нэг удаа үүсгэх тул
 // StrictMode-ийн давхар mount хоёр давталт үүсгэхгүй (§11.5). Store adapter-аар холбоод автоматаар эхэлнэ (D73).
-// Барилгын өгөгдөл frontend-д БАЙХГҮЙ (D106): эхлээд backend-ийн `GET /api/config`-оос ачаална, дараа нь л
+// Барилгын өгөгдөл frontend-д БАЙХГҮЙ (D106): эхлээд backend-ийн `GET /api/buildings/:id/config`-оос (D1, D107) ачаална, дараа нь л
 // симуляци ба UI эхэлнэ. Сервер ажиллахгүй бол «Дахин оролдох» дэлгэц.
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

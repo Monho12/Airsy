@@ -8,4 +8,14 @@
     // Deploy хийсний дараа frontend-ийн production хаягийг энд нэмнэ.
     "FRONTEND_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173",
   },
+  // Барилгын өгөгдлийн сан (D107). `npx wrangler d1 create aeris-db` хийгээд гарсан database_id-г энд тавина.
+  // Локал (`--local`) ажиллахад id хамаагүй — wrangler өөрийн SQLite файлыг .wrangler/ дотор үүсгэнэ.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aeris-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
 }

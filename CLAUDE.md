@@ -22,6 +22,8 @@
 > шийдвэр D93–D95). Phase 6.5 ба 6.6 `main`-д merge commit-оор нэгтгэгдсэн.
 > **Phase 7 (Чанар ба танилцуулга) хийгдэж буй** — хөгжүүлэгч 2026-11-09-нд эхлүүлэхийг зөвшөөрсөн (`phase-7-quality`
 > салбар; шийдвэр D96).
+> **Phase 8 (Backend: D1, сенсор editor, WebSocket, шахалт) хянагдаж буй** — хөгжүүлэгч 2026-12-14-нд «дуустал нь
+> хий, push хий» гэж хүссэн (`phase-8-backend` салбар; шийдвэр D107–; §9.7).
 
 ---
 
@@ -39,6 +41,7 @@
 | 6.5 | Өрөөний мэдрэгч (С6) | 🟢 Дууссан, батлагдсан (өрөө бүр бүс, 90 бүс / 450 мэдрэгч; D89, D91, D92) | ☑ (2026-11-06) |
 | 6.6 | Өрөөний сценари (С7) | 🟢 Дууссан, батлагдсан (5 загвар, өрөөний шошго/мөрөөс эхэлнэ, хоосон талбайд дарж цуцлах, зөөлөн шилжилт; D93–D95) | ☑ (2026-11-06) |
 | 7 | Чанар ба танилцуулга | 🟡 Хийгдэж буй (7a хүртээмж, 7b утасны таб, 7c найдвартай байдал, 3D шошгоны өрөөний сценари, дизайны шүүмжийн өнгөлгөө, 7d README, 3D-ийн CPU ачааллын засвар хийгдсэн; D96–D104) | ☐ |
+| 8 | Backend: D1, сенсор editor, WebSocket, шахалт (§9.7) | 🟡 Хянагдаж буй (8.1 D1 өгөгдлийн сан, тоон id, `/api/buildings` — D107) | ☐ |
 
 Тэмдэглэгээ: ⚪ эхлээгүй · 🟡 хийгдэж буй / хянагдаж буй · 🟢 дууссан, батлагдсан · 🔴 гацсан
 
@@ -267,7 +270,7 @@ AERIS бол **симуляци**. Эхний хувилбарын бүх утг
 ### 5.1 Барилга: «AERIS Tower» (зохиомол)
 
 Зохиомол 12 давхар холимог зориулалттай оффисын барилга. Барилгын бүх өгөгдөл **зөвхөн backend-д**
-(`api-worker/src/buildingData.ts`, D106) байна; frontend эхлэхдээ `GET /api/config`-оос авна. 3D эсвэл UI компонент
+(`api-worker/src/buildingData.ts`, D106) байна — үүнээс `seed.sql` үүсгэж D1 өгөгдлийн санд ачаална; frontend эхлэхдээ `GET /api/buildings/:id/config`-оос авна (D107). 3D эсвэл UI компонент
 дотор хэзээ ч биш. ID-ийн дүрэм ба `BuildingConfig` төрөл `src/domain/config/building.ts`-д.
 
 | Давхрын ID | Түвшин | Нэр / зориулалт | А бүс | Б бүс | Тэмдэглэл |
@@ -1454,7 +1457,7 @@ WebSocket-оор snapshot хүлээн авдаг `RemoteRuntime` нь UI-г ө�
    └─ test/                      ← тестийн туслах (domain тест эх кодын хажууд *.test.ts байж болно)
       ├─ domain/                 ← domain тестийн fixture, builder (зөвхөн domain + vitest)
       └─ ui/                     ← UI тестийн setup (jest-dom), render туслах, store fixture
-api-worker/                      ← Cloudflare Worker: REST API backend (D105); барилгын БҮХ өгөгдөл энд (buildingData.ts, D106)
+api-worker/                      ← Cloudflare Worker: REST API backend (D105); барилгын өгөгдлийн эх (buildingData.ts, D106) → seed.sql → D1 (D107, §9.7)
 tooling/                         ← архитектурын давхаргаас гадуурх хэрэгслийн тест (node): lint-ийн хил, токены контраст
    └─ fixtures/boundaries/       ← lint-ийн хилийн тестийн зорилтот файлууд (src-ийн бүтцийг давтана; апп импортлохгүй)
 ```
@@ -1619,6 +1622,30 @@ publish(snapshot) → store adapter applySnapshot(snapshot) → liveStore  (publ
 | Олон зэрэг хэрэглэгч | Сервер цорын ганц эрх мэдэлтэн болно; клиент snapshot-ийг зурж, команд илгээнэ. |
 
 ---
+
+### 9.7 Backend загвар (Phase 8, D107–)
+
+Backend нь Cloudflare Worker (`api-worker/`) ба түүний D1 өгөгдлийн сан (SQLite). Симуляци браузерт хэвээр (§1.3);
+backend нь барилгын **тохиргоо**-г хадгалж өгнө.
+
+**Хавтас:** `migrations/` (D1 migration, дугаараар) · `seed.sql` (үүсгэсэн, гараар засахгүй) · `scripts/generate-seed.ts` ·
+`src/index.ts` (маршрут, CORS) · `src/repository.ts` (бүх SQL) · `src/seed.ts` · `src/db.ts` (D1-ийн хэрэглэдэг хэсгийн
+төрөл) · `test/` (`node:sqlite` дээрх D1 орлуулагч + интеграцийн тест; Cloudflare хэрэггүй).
+
+**Хүснэгт (8.1, D107):** `buildings` → `floors` → `areas` → `sensors`; `floors` → `devices`. Бүгд `INTEGER PRIMARY KEY`
+(тоон id), гадаад түлхүүр `ON DELETE CASCADE`. Мөр бүр §5.2-ын `code`-той (`F07-A-co2`) — frontend-ийн domain ID хэвээр
+мөр (string) бөгөөд API-ийн нөөцийн хаяг тоон id-аар (`/api/buildings/1`). Олон хэмжээст бүтэц (давхрын дотоод бүтэц,
+агааржуулалтын зам, бүсийн хүрээ, суурь утга) JSON бичвэрээр хадгалагдана — үүгээр хайлт хийдэггүй.
+
+| Endpoint | Хариу |
+|----------|-------|
+| `GET /api/health` | `{ ok: true }` |
+| `GET /api/buildings` | `[{ id, code, name, floorCount }]` |
+| `GET /api/buildings/:id` | товч мэдээлэл + давхар бүрийн `{ id, code, level, name, usage, areaCount }` |
+| `GET /api/buildings/:id/config` | бүтэн `BuildingConfig` (§10) — 5 SELECT нэг `batch`-аар |
+
+Буруу id → 400, байхгүй → 404, өгөгдлийн сангийн алдаа → 500 (дотоод мэдээлэлгүй). Хуучин `/api/config`,
+`/api/building` хасагдсан.
 
 ## 10. Өгөгдлийн загвар
 
@@ -3169,3 +3196,4 @@ interface-ийн зөрчлийг шийднэ.
 | D90 | 2026-11-05 | **Phase 6 батлагдсан** (хөгжүүлэгч, 2026-11-05). 6a–6h-ийг одоогийн байдлаар нь хүлээн авав (D80–D88; commit `5cee717`, `273e4ba` хүртэл). Хөгжүүлэгч бодит laptop дээр 8 сценарийг ажиллуулж, 3D (өрөө, лифт, EXIT, сонгосон давхрын харагдац, агаарын урсгал) хурдан (fps) ажиллаж буйг, гар удирдлагаар сэнсийг нэмэхэд утга буурч буйг шалгав. Дараагийн алхам — С6 (өрөө бүрт мэдрэгч, D89); Phase 7 тусдаа зөвшөөрөл шаардана (§14.6-15). | §14.6-15, §12.3-6. | — |
 | D105 | 2026-11-27 | **Backend-ийг «ирээдүй» гэсэн хязгаарыг хасав** (хөгжүүлэгч, 2026-11-27; хичээлийн даалгавар). D1, D61-ийг хэсэгчлэн орлоно: энгийн backend — Cloudflare Worker (`api-worker/`), REST API (JSON); frontend нь static хэвээр `fetch`-ээр өгөгдөл авна. Эхний алхам зөвхөн унших endpoint. Симуляци браузерт хэвээр (§1.3). Өгөгдлийн сан, нэвтрэлт, WebSocket, MQTT ирээдүйд хэвээр. | Хичээлийн 9-р долоо хоногийн даалгавар (Worker + REST API); хөгжүүлэгчийн шийдвэр. | Node.js сервер (татгалзсан: хичээл Cloudflare Worker заасан); симуляцийг сервер рүү зөөх (татгалзсан: хэт том). |
 | D106 | 2026-11-27 | **Барилгын өгөгдөл зөвхөн backend-д** (хөгжүүлэгч, 2026-11-27: «frontend дээр барилгын өгөгдөл байхгүй, зөвхөн backend-ээс дуудна»; өгөгдлийн байршлыг хөгжүүлэгч сонгосон). (1) `createBuildingConfig` ба бүх хүснэгт (давхар, бүс, өрөө, суурь утга, 3D байрлал) `src/domain/config/building.ts`-ээс `api-worker/src/buildingData.ts` руу; `src/`-д зөвхөн ID-ийн дүрэм, `METRICS`, `OUTDOOR_BASELINE` (симуляцийн гадна параметр), `BuildingConfig` төрөл. (2) Worker `GET /api/config` — бүтэн `BuildingConfig` JSON (~126 KB). (3) `main.tsx` эхлээд config татаж (`StartupScreen`: ачаалж байна / «Дахин оролдох»), `store/buildingConfig.ts`-д тавиад дараа нь runtime ба UI-г эхлүүлнэ; компонент ба selector `getBuildingConfig()`-оор уншина. `LocalSimulationRuntime`-д `config` заавал (анхдагч байхгүй). (4) Хамгийн бага хэлбэрийн шалгалт (`isBuildingConfig`); бүрэн schema §15.3-д хэвээр. (5) Тест backend-ийн үүсгэгчийг `src/test/domain/building.ts`-ээр; ESLint-д `backend` элемент — зөвхөн `test-domain` импортолно. Генераторын тест `api-worker/src/buildingData.test.ts` (Vitest-ийн `api` project). Production bundle-д барилгын өгөгдөл байхгүйг build-ээр шалгав. **Үр дагавар:** Worker ажиллахгүй бол апп эхлэхгүй (симуляци ч) — танилцуулгын өмнө Worker асаах/deploy хийх (§12.4). | Хичээлийн даалгавар: static frontend өгөгдлөө backend-ээс REST API-аар авна. | `src/`-д үлдээж lint-ээр хориглох (хөгжүүлэгч татгалзсан); сервер унтарвал локал хуулбар руу буцах (татгалзсан: хүсэлттэй зөрчилдөнө). |
+| D107 | 2026-12-14 | **Барилгын өгөгдөл D1 өгөгдлийн санд, тоон id** (хөгжүүлэгчийн хүсэлт: «static биш, databaseнээс байшин гаргах; id тоо болгох»; Phase 8.1). (1) `migrations/0001_create_building_tables.sql`: `buildings`, `floors`, `areas`, `sensors`, `devices` — `INTEGER PRIMARY KEY`, `ON DELETE CASCADE`, гадаад түлхүүрийн индекс; §5.2-ын нэр `code` баганад. (2) `seed.sql`-ийг `buildingData.ts`-ээс `npm run db:seed:generate` (esbuild → node) үүсгэнэ; тест commit хийсэн файл генераторын гаралттай ижил эсэхийг шалгана. (3) `GET /api/buildings`, `/api/buildings/:id`, `/api/buildings/:id/config`; `/api/config`, `/api/building` хасав. Worker `buildingData.ts`-ийг импортлохгүй болсон (bundle ~8 KB). (4) Frontend `VITE_BUILDING_ID` (анхдагч 1). (5) Domain ID мөр хэвээр (§5.2) — алерт, сценари, тест бүгд түүн дээр тулгуурладаг тул; тоон id нь өгөгдлийн сан ба API-ийн хаягт. (6) Тест: `node:sqlite` дээрх D1 орлуулагч (`api-worker/test/sqliteD1.ts`) — migration + seed-ийг жинхэнэ SQLite дээр ажиллуулж, API-ийн хариу `buildingData.ts`-тэй JSON-оор яг ижил гэдгийг шалгана. | Хичээлийн даалгавар: өгөгдлийн сантай backend. | Domain ID-г бүгдийг тоо болгох (татгалзсан: алерт/сценарийн түлхүүр, 900+ тест өөрчлөгдөнө, давуу тал бага); `@cloudflare/workers-types` нэмэх (шаардлагагүй — 4 method); Miniflare-аар тестлэх (workerd binary хэрэгтэй). |

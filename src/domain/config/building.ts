@@ -1,6 +1,6 @@
 // Барилгын нийтлэг гэрээ (CLAUDE.md §5.2, §5.3, §10): ID-ийн дүрэм, хэмжигдэхүүн, `BuildingConfig` төрөл.
 // ⚠️ Барилгын ӨГӨГДӨЛ (давхар, өрөө, бүс, мэдрэгч, 3D байрлал) энд БАЙХГҮЙ — зөвхөн backend-д
-// (`api-worker/src/buildingData.ts`, D106). Frontend үүнийг эхлэхдээ `GET /api/config`-оос авна.
+// (`api-worker/src/buildingData.ts`, D106). Frontend үүнийг эхлэхдээ `GET /api/buildings/:id/config`-оос авна (D1, D107).
 import type {
   Area,
   AreaId,
