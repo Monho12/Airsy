@@ -102,6 +102,46 @@ describe('GET /api/buildings/:id/config cache (D111)', () => {
     expect(config.sensors['F07-A-co2']).toBeUndefined();
   });
 
+  it('D1-д шууд давхар устгахад (wrangler d1 execute) хувилбар өсөж, тохиргооноос давхар алга болно (D118)', async () => {
+    const first = await getConfig();
+    const oldEtag = first.headers.get('ETag')!;
+    const before = (await first.json()) as { building: { floorIds: string[] } };
+    expect(before.building.floorIds).toContain('F12');
+
+    // API-аар биш, SQL-ээр шууд — бүс, мэдрэгч, төхөөрөмж CASCADE-ээр устана
+    db.raw.exec("DELETE FROM floors WHERE building_id = 1 AND code = 'F12'");
+
+    const next = await getConfig({ 'If-None-Match': oldEtag });
+    expect(next.status).toBe(200);
+    expect(next.headers.get('ETag')).not.toBe(oldEtag);
+    const after = (await next.json()) as {
+      building: { floorIds: string[] };
+      floors: Record<string, unknown>;
+      sensors: Record<string, unknown>;
+    };
+    expect(after.building.floorIds).not.toContain('F12');
+    expect(after.floors.F12).toBeUndefined();
+    expect(Object.keys(after.sensors).some((code) => code.startsWith('F12-'))).toBe(false);
+  });
+
+  it('бүс, төхөөрөмж, барилгын нэрийн шууд өөрчлөлт ч хувилбарыг өсгөнө; хувилбарын өөрчлөлт өөрөө давтагдахгүй', () => {
+    const version = () =>
+      (
+        db.raw.prepare('SELECT config_version AS v FROM buildings WHERE id = 1').get() as {
+          v: number;
+        }
+      ).v;
+    const start = version();
+    db.raw.exec("UPDATE areas SET name = 'Шинэ нэр' WHERE code = 'F01-A'");
+    expect(version()).toBe(start + 1);
+    db.raw.exec("UPDATE devices SET sort_order = sort_order WHERE code = 'F01-SF'");
+    expect(version()).toBe(start + 2);
+    db.raw.exec("UPDATE buildings SET name = 'AERIS Tower' WHERE id = 1");
+    expect(version()).toBe(start + 3);
+    db.raw.exec('UPDATE buildings SET config_version = config_version + 1 WHERE id = 1');
+    expect(version()).toBe(start + 4);
+  });
+
   it('байхгүй барилга → 404, cache үүсгэхгүй', async () => {
     const response = await worker.fetch(
       new Request('https://api.test/api/buildings/999/config', {

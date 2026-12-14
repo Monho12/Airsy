@@ -220,14 +220,8 @@ export function FloorDetails() {
   const openAreas = areas.filter(({ area }) => area.roomKind === null);
   const rooms = areas.filter(({ area }) => area.roomKind !== null);
   return (
-    <Panel
-      title={title}
-      meta={
-        summary.activeAlertCount > 0
-          ? mn.common.floorAlertCount(summary.activeAlertCount)
-          : undefined
-      }
-    >
+    // Дохионы тоо «Идэвхтэй дохио» самбар ба давхрын товчны нэрэнд — энд давхардуулахгүй (D117)
+    <Panel title={title}>
       <div className="floor-details">
         <div className="floor-details__heading">
           <h3 className="floor-details__floor">

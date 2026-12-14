@@ -2,6 +2,7 @@
 // байхгүй эсвэл 3D алдаа гарвал тайлбар + `features/floor-list`-ийн 2D давхрын жагсаалт (layout-д үргэлж байдаг).
 // `FloorList` өөрчлөгдөхгүй (Phase 3-ын шийдвэр). Утсан дээр (`deferred`) 3D-ийг анхдагчаар ачаалахгүй — «3D харагдац
 // ачаалах» товч дарвал л ачаална (§8.2, D52, Phase 7b).
+import { RotateCcw } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
 import { Panel } from '@/components/ui';
@@ -61,12 +62,15 @@ export function Building3DRegion({ deferred = false }: { deferred?: boolean }) {
         className="building3d-region"
         // «Харагдацыг сэргээх» (FR-B3, §8.2, §10.3) — зөвхөн 3D горимд; орлуулах харагдацад байхгүй (§8.7)
         meta={
+          // D117: гарчиг нүдэнд нуугдаж (3D өөрөө тодорхой), товч canvas-ийн буланд жижиг дүрсээр
           <button
             type="button"
-            className="shell-button shell-button--secondary"
+            className="building3d-reset"
+            aria-label={mn.common.building3d.resetView}
+            title={mn.common.building3d.resetView}
             onClick={requestCameraReset}
           >
-            {mn.common.building3d.resetView}
+            <RotateCcw size={16} aria-hidden="true" focusable="false" />
           </button>
         }
       >

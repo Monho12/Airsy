@@ -55,7 +55,7 @@ const tab = (name: string) => screen.getByRole('tab', { name: new RegExp(`^${nam
 describe('Утасны табтай бүтэц', () => {
   it('4 таб; анхдагч «Барилга» — давхрын жагсаалт харагдана, дохионы самбар нуугдсан', () => {
     renderPhone({ webgl: false });
-    expect(screen.getAllByRole('tab')).toHaveLength(4);
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
     expect(tab(tabs.building)).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('listbox')).toBeVisible();
     // Идэвхгүй табын агуулга mount хийгдсэн ч нуугдсан (`hidden`)
@@ -79,11 +79,11 @@ describe('Утасны табтай бүтэц', () => {
     expect(tab(tabs.alerts)).toHaveFocus();
     expect(tab(tabs.alerts)).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{End}');
-    expect(tab(tabs.scenarios)).toHaveFocus();
+    expect(tab(tabs.events)).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(tab(tabs.building)).toHaveFocus();
     await user.keyboard('{ArrowLeft}');
-    expect(tab(tabs.scenarios)).toHaveFocus();
+    expect(tab(tabs.events)).toHaveFocus();
     await user.keyboard('{Home}');
     expect(tab(tabs.building)).toHaveFocus();
     expect(tab(tabs.building)).toHaveAttribute('tabindex', '0');

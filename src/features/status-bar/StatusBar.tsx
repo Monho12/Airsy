@@ -1,5 +1,5 @@
-// Төлөвийн мөр: барилгын ерөнхий төлөв, идэвхтэй дохионы тоо, автомат горимын тэмдэг (UC-1, CLAUDE.md §8.2),
-// симуляцийн удирдлага (Phase 4, D74), автомат горимын товч (Phase 5, FR-C6, D78).
+// Төлөвийн мөр: барилгын ерөнхий төлөв, идэвхтэй дохионы тоо, автомат горимын товч (UC-1, CLAUDE.md §8.2, FR-C6, D78).
+// Симуляцийн удирдлага (D74) header-ийн симуляцийн самбарт шилжсэн (D116).
 import { useMemo } from 'react';
 
 import { HealthIndicator } from '@/components/ui';
@@ -9,7 +9,6 @@ import { useRuntime } from '@/store/runtime';
 import { selectStatusBar } from '@/store/selectors';
 
 import { AutoModeToggle } from './AutoModeToggle';
-import { SimulationControls } from './SimulationControls';
 
 import './StatusBar.css';
 
@@ -26,7 +25,7 @@ export function StatusBar() {
     );
   }
 
-  const summary = (
+  return (
     <dl className="status-bar">
       {/* Барилгын төлөв — header-ийн хамгийн чухал мэдээлэл (D101) */}
       <div className="status-bar__item status-bar__item--primary">
@@ -61,18 +60,5 @@ export function StatusBar() {
         </dd>
       </div>
     </dl>
-  );
-
-  // Runtime бүртгэгдээгүй бол (жишээ snapshot) удирдлага огт байхгүй — ажиллахгүй товч зурахгүй (§8.7)
-  if (runtime === null || snapshot === null) return summary;
-  return (
-    <div className="status-bar-group">
-      {summary}
-      <SimulationControls
-        runtime={runtime}
-        running={snapshot.simulation.running}
-        speed={snapshot.simulation.speed}
-      />
-    </div>
   );
 }

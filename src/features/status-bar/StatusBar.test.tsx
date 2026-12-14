@@ -12,6 +12,7 @@ import { createMockSnapshot } from '@/store/mockSnapshot';
 import { registerRuntime } from '@/store/runtime';
 import { initialUiState, useUiStore } from '@/store/uiStore';
 
+import { SimulationTransport } from './SimulationControls';
 import { StatusBar } from './StatusBar';
 
 const text = mn.common.simulation;
@@ -43,7 +44,12 @@ afterEach(() => registerRuntime(null));
 describe('StatusBar — симуляцийн удирдлага', () => {
   it('runtime бүртгэгдээгүй бол удирдлага огт байхгүй (§8.7)', () => {
     applySnapshot(snapshotWith({ running: true }));
-    render(<StatusBar />);
+    render(
+      <>
+        <StatusBar />
+        <SimulationTransport />
+      </>,
+    );
     expect(screen.queryByRole('group', { name: text.controlsLabel })).toBeNull();
     expect(screen.getByText(mn.control.autoModeLabel)).toBeInTheDocument();
   });
@@ -52,7 +58,7 @@ describe('StatusBar — симуляцийн удирдлага', () => {
     const { runtime, dispatch } = fakeRuntime();
     registerRuntime(runtime);
     applySnapshot(snapshotWith({ running: true, speed: 1 }));
-    render(<StatusBar />);
+    render(<SimulationTransport />);
 
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent(text.live);
@@ -66,7 +72,7 @@ describe('StatusBar — симуляцийн удирдлага', () => {
     const { runtime, dispatch } = fakeRuntime();
     registerRuntime(runtime);
     applySnapshot(snapshotWith({ running: false }));
-    render(<StatusBar />);
+    render(<SimulationTransport />);
 
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent(text.paused);
@@ -80,7 +86,7 @@ describe('StatusBar — симуляцийн удирдлага', () => {
     registerRuntime(fakeRuntime().runtime);
     useUiStore.setState({ reducedMotion: true });
     applySnapshot(snapshotWith({ running: true }));
-    render(<StatusBar />);
+    render(<SimulationTransport />);
     expect(screen.getByRole('status')).toHaveTextContent(text.live);
     expect(screen.getByRole('status')).not.toHaveClass('sim-live--pulse');
   });
@@ -89,7 +95,7 @@ describe('StatusBar — симуляцийн удирдлага', () => {
     const { runtime, dispatch } = fakeRuntime();
     registerRuntime(runtime);
     applySnapshot(snapshotWith({ running: true, speed: 1 }));
-    render(<StatusBar />);
+    render(<SimulationTransport />);
 
     const select = screen.getByRole('combobox', { name: text.speed });
     expect(select).toHaveValue('1');
@@ -106,7 +112,7 @@ describe('StatusBar — симуляцийн удирдлага', () => {
   it('snapshot-ийн хурд өөрчлөгдөхөд dropdown дагана (шинэ төлөв subscribe-аар ирнэ)', () => {
     registerRuntime(fakeRuntime().runtime);
     applySnapshot(snapshotWith({ running: true, speed: 1 }));
-    render(<StatusBar />);
+    render(<SimulationTransport />);
     act(() => applySnapshot(snapshotWith({ running: true, speed: 10 })));
     expect(screen.getByRole('combobox', { name: text.speed })).toHaveValue('10');
   });
@@ -115,7 +121,7 @@ describe('StatusBar — симуляцийн удирдлага', () => {
     const reason = mn.common.runtime.notRunning;
     registerRuntime(fakeRuntime({ ok: false, reason }).runtime);
     applySnapshot(snapshotWith({ running: true }));
-    render(<StatusBar />);
+    render(<SimulationTransport />);
     await userEvent.click(screen.getByRole('button', { name: text.pause }));
     expect(await screen.findByRole('alert')).toHaveTextContent(reason);
   });

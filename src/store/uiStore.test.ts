@@ -73,3 +73,40 @@ describe('uiStore — өрөөний hover ба давхар тусгаарла�
     expect(useUiStore.getState().onlySelectedFloor).toBe(true);
   });
 });
+
+describe('uiStore — устсан давхрыг мартах (D118)', () => {
+  const existsExcept = (floor: string) => ({
+    floor: (id: string) => id !== floor,
+    area: (id: string) => !id.startsWith(`${floor}-`),
+  });
+
+  it('сонгосон давхар устсан бол сонголт, тусгаарлалт, шүүлт, хүлээгдэж буй сценари цэвэрлэгдэнэ', () => {
+    const store = useUiStore.getState();
+    store.selectArea('F12-A');
+    store.setOnlySelectedFloor(true);
+    store.hoverFloor('F12');
+    store.setAlertFilter({ floor: 'F12' });
+    store.setEventFilter({ floor: 'F12' });
+    store.setPendingRoomScenario({ scenarioId: 'R1', areaId: 'F12-C' } as never);
+
+    useUiStore.getState().forgetMissing(existsExcept('F12'));
+    const state = useUiStore.getState();
+    expect(state.selectedFloorId).toBeNull();
+    expect(state.selectedAreaId).toBeNull();
+    expect(state.onlySelectedFloor).toBe(false);
+    expect(state.hoveredFloorId).toBeNull();
+    expect(state.alertFilter.floor).toBe('all');
+    expect(state.eventFilter.floor).toBe('all');
+    expect(state.pendingRoomScenario).toBeNull();
+  });
+
+  it('бусад давхар устсан бол сонголт хэвээр', () => {
+    useUiStore.getState().selectArea('F03-A');
+    useUiStore.getState().setAlertFilter({ floor: 'building' });
+    useUiStore.getState().forgetMissing(existsExcept('F12'));
+    const state = useUiStore.getState();
+    expect(state.selectedFloorId).toBe('F03');
+    expect(state.selectedAreaId).toBe('F03-A');
+    expect(state.alertFilter.floor).toBe('building');
+  });
+});

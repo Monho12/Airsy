@@ -1,4 +1,5 @@
-// Утасны (< 768 px) табтай бүтэц (CLAUDE.md §8.2, D52, Phase 7b): Барилга · Дохио · Үйл явдал · Сценари.
+// Утасны (< 768 px) табтай бүтэц (CLAUDE.md §8.2, D52, Phase 7b): Барилга · Дохио · Үйл явдал. Сценари header-ийн
+// симуляцийн самбарт (D116).
 // Бүх табын агуулга mount хийгдсэн хэвээр, идэвхгүй нь `hidden` — таб солиход самбарын дотоод төлөв (шүүлт, графикийн
 // хэмжигдэхүүн г.м.) алдагдахгүй. Гарын удирдлага WAI-ARIA tabs загвараар: ←/→, Home/End, идэвхтэй таб л Tab-аар хүрнэ.
 import { useId, useRef, useState, type ComponentType, type KeyboardEvent } from 'react';
@@ -12,14 +13,16 @@ import { PanelErrorBoundary } from './PanelErrorBoundary';
 const { common } = mn;
 
 type RegionKey = keyof typeof common.regions;
-export type PhoneTab = 'building' | 'alerts' | 'events' | 'scenarios';
+export type PhoneTab = 'building' | 'alerts' | 'events';
 
 const TABS: readonly { key: PhoneTab; regions: readonly RegionKey[] }[] = [
-  // Барилга: 3D (анхдагчаар ачаалахгүй) → 2D давхрын жагсаалт → сонгосон давхар → төхөөрөмж → хандлага
-  { key: 'building', regions: ['building3d', 'floorList', 'floorDetails', 'devices', 'trends'] },
+  // Барилга: 3D (анхдагчаар ачаалахгүй) → давхрын товч → сонгосон давхар → төхөөрөмж → хандлага → мэдрэгч засварлах
+  {
+    key: 'building',
+    regions: ['building3d', 'floorList', 'floorDetails', 'devices', 'trends', 'sensorEditor'],
+  },
   { key: 'alerts', regions: ['alerts'] },
   { key: 'events', regions: ['events'] },
-  { key: 'scenarios', regions: ['scenarios', 'sensorEditor'] },
 ];
 
 /** Утсан дээр 3D-ийг хойшлуулж ачаална (§8.2) */

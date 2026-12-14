@@ -9,6 +9,8 @@ import { simulationSpeeds } from '@/domain/config/simulation';
 import { mn } from '@/domain/i18n/mn';
 import type { AerisCommand, AerisRuntime } from '@/domain/runtime/AerisRuntime';
 import type { SimulationSpeed } from '@/domain/types';
+import { useLiveStore } from '@/store/liveStore';
+import { useRuntime } from '@/store/runtime';
 import { useUiStore } from '@/store/uiStore';
 
 const text = mn.common.simulation;
@@ -81,5 +83,18 @@ export function SimulationControls({
         </span>
       )}
     </div>
+  );
+}
+
+/**
+ * Header-ийн симуляцийн самбарт (D116): runtime ба snapshot-оос удирдлагыг зурна. Runtime бүртгэгдээгүй (жишээ
+ * snapshot) бол юу ч зурахгүй — ажиллахгүй товч байхгүй (§8.7).
+ */
+export function SimulationTransport() {
+  const runtime = useRuntime();
+  const simulation = useLiveStore((state) => state.snapshot?.simulation ?? null);
+  if (runtime === null || simulation === null) return null;
+  return (
+    <SimulationControls runtime={runtime} running={simulation.running} speed={simulation.speed} />
   );
 }

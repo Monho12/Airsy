@@ -9,16 +9,18 @@ import { App } from '@/app/App';
 import { StartupScreen } from '@/app/StartupScreen';
 import type { BuildingConfig } from '@/domain/config/building';
 import { LocalSimulationRuntime } from '@/domain/runtime/LocalSimulationRuntime';
-import { fetchBuildingConfig } from '@/features/server-status';
+import { fetchBuildingConfig, hasBuildingConfigChanged } from '@/features/server-status';
 import { connectRuntime } from '@/store/adapter';
 import { API_URL, BUILDING_ID } from '@/store/apiEndpoint';
 import { setBuildingConfig } from '@/store/buildingConfig';
 import { registerBuildingReloader, reloadBuilding } from '@/store/buildingReload';
+import { startConfigWatch } from '@/store/configWatcher';
 import { RealtimeClient, realtimeUrl } from '@/store/realtime';
 import { registerRuntime } from '@/store/runtime';
 import { useLiveStore } from '@/store/liveStore';
 import { createSyncedRuntime, type SyncedRuntime } from '@/store/syncedRuntime';
 import { TelemetryRecorder } from '@/store/telemetry';
+import { useUiStore } from '@/store/uiStore';
 
 import '@/styles/globals.css';
 
@@ -57,6 +59,11 @@ function startBuilding(config: BuildingConfig): void {
   disconnect?.();
   // Тохиргоог store-д тавьсны ДАРАА л runtime ба UI (тэд `getBuildingConfig()`-оор уншина)
   setBuildingConfig(config);
+  // Устсан давхар/бүсийг заасан сонголтыг цэвэрлэнэ (D118) — шинэ 3D тэр давхаргүйгээр зурагдана
+  useUiStore.getState().forgetMissing({
+    floor: (id) => config.floors[id] !== undefined,
+    area: (id) => config.areas[id] !== undefined,
+  });
   // Мэдрэгч нэмэгдсэн/устсан бол дараалал өөр — бичигчийг шинэ тохиргоогоор
   recorder?.stop();
   recorder = new TelemetryRecorder({ config });
@@ -90,6 +97,8 @@ async function boot(): Promise<void> {
   }
   startBuilding(config);
   realtime.start();
+  // Өгөгдлийн санд шууд хийсэн өөрчлөлт (D118): 15 секунд тутам ETag-аар шалгаж, өөрчлөгдвөл дахин ачаална
+  startConfigWatch({ check: () => hasBuildingConfigChanged(), onChanged: () => reloadBuilding() });
 }
 
 void boot();

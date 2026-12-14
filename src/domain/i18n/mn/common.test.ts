@@ -5,7 +5,7 @@ import { mn } from './index';
 describe('mn.common', () => {
   it('СИМУЛЯЦИ тэмдэг ба апп-ын нэрийг агуулна', () => {
     expect(mn.common.appName).toBe('AERIS');
-    expect(mn.common.simulationBadge).toBe('СИМУЛЯЦИ');
+    expect(mn.common.simulationButton).toBe('Симуляци');
   });
 
   it('бүс бүрийн гарчиг хоосон биш Монгол бичвэр', () => {

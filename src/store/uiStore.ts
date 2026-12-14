@@ -76,6 +76,14 @@ export interface UiActions {
   setEventFilter: (patch: Partial<EventFilter>) => void;
   /** Өрөөний сценарийн баталгаажуулалтыг нээх (`null` — хаах) */
   setPendingRoomScenario: (pending: PendingRoomScenario | null) => void;
+  /**
+   * Тохиргоо дахин ачаалагдсаны дараа (D118) устсан давхар/бүсийг заасан сонголт, шүүлтийг цэвэрлэнэ —
+   * өгөгдлийн сангаас давхар устахад 3D ба самбарууд байхгүй давхрыг хайхгүй.
+   */
+  forgetMissing: (exists: {
+    floor: (id: FloorId) => boolean;
+    area: (id: AreaId) => boolean;
+  }) => void;
 }
 
 export type UiStore = UiState & UiActions & { systemReducedMotion: boolean };
@@ -142,4 +150,30 @@ export const useUiStore = create<UiStore>()((set) => ({
   setAlertFilter: (patch) => set((state) => ({ alertFilter: { ...state.alertFilter, ...patch } })),
   setEventFilter: (patch) => set((state) => ({ eventFilter: { ...state.eventFilter, ...patch } })),
   setPendingRoomScenario: (pending) => set({ pendingRoomScenario: pending }),
+
+  forgetMissing: (exists) =>
+    set((state) => {
+      const floorOk = (id: FloorId | null) => id === null || exists.floor(id);
+      const areaOk = (id: AreaId | null) => id === null || exists.area(id);
+      const keepFloor = floorOk(state.selectedFloorId);
+      const filterFloorOk = (floor: string) =>
+        floor === 'all' || floor === 'building' || exists.floor(floor as FloorId);
+      return {
+        selectedFloorId: keepFloor ? state.selectedFloorId : null,
+        selectedAreaId: keepFloor && areaOk(state.selectedAreaId) ? state.selectedAreaId : null,
+        hoveredFloorId: floorOk(state.hoveredFloorId) ? state.hoveredFloorId : null,
+        hoveredAreaId: areaOk(state.hoveredAreaId) ? state.hoveredAreaId : null,
+        onlySelectedFloor: keepFloor ? state.onlySelectedFloor : false,
+        alertFilter: filterFloorOk(state.alertFilter.floor)
+          ? state.alertFilter
+          : { ...state.alertFilter, floor: 'all' },
+        eventFilter: filterFloorOk(state.eventFilter.floor)
+          ? state.eventFilter
+          : { ...state.eventFilter, floor: 'all' },
+        pendingRoomScenario:
+          state.pendingRoomScenario !== null && !exists.area(state.pendingRoomScenario.areaId)
+            ? null
+            : state.pendingRoomScenario,
+      };
+    }),
 }));

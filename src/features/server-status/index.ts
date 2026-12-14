@@ -1,2 +1,1 @@
-export { fetchBuildingConfig } from './api';
-export { ServerStatus } from './ServerStatus';
+export { fetchBuildingConfig, hasBuildingConfigChanged } from './api';

@@ -5,7 +5,8 @@ export const common = {
   appName: 'AERIS',
   buildingName: 'AERIS Tower',
   documentTitle: 'AERIS — Ухаалаг барилгын digital twin (симуляци)',
-  simulationBadge: 'СИМУЛЯЦИ',
+  /** Header-ийн симуляцийн товч (D116) — «СИМУЛЯЦИ» тэмдгийг орлоно (FR-M6: үргэлж харагдана) */
+  simulationButton: 'Симуляци',
   simulationBadgeDescription:
     'Бүх утга браузер дотор үүсгэсэн симуляци. Жинхэнэ мэдрэгч холбогдоогүй.',
   placeholderNote: 'Дараагийн шатанд нэмэгдэнэ',
@@ -128,13 +129,12 @@ export const common = {
     building: 'Барилга',
     alerts: 'Дохио',
     events: 'Үйл явдал',
-    scenarios: 'Сценари',
     /** Ажиллаж буй дохионы тоо табын нэрийн хажууд (зөвхөн тоо > 0 үед) */
     alertsCount: (count: number) => `${count} ажиллаж буй дохио`,
   },
   regions: {
     building3d: 'Барилгын 3D загвар',
-    floorList: 'Давхрын жагсаалт',
+    floorList: 'Давхар',
     floorDetails: 'Сонгосон давхар',
     devices: 'Төхөөрөмж',
     alerts: 'Идэвхтэй дохио',
@@ -145,21 +145,16 @@ export const common = {
   },
   /** Шууд холболт (WebSocket, D110) — header-т */
   realtime: {
-    connecting: 'Шууд холболт: холбогдож байна…',
-    online: (clients: number) =>
-      clients > 1 ? `Шууд холболт: ${clients} дэлгэц` : 'Шууд холболт: идэвхтэй',
-    offline: 'Шууд холболтгүй',
+    /** Дэлгэц уншигчид харагдах бичвэрийн өмнө (D117 — header-т богино бичвэр) */
+    label: 'Шууд холболт',
+    connecting: 'Холбогдож байна…',
+    online: (clients: number) => (clients > 1 ? `${clients} дэлгэц` : 'Холбогдсон'),
+    offline: 'Холболтгүй',
     title:
       'Өөр дэлгэцийн удирдлагын команд ба тохиргооны өөрчлөлт энд шууд ирнэ. Холболтгүй үед симуляци хэвээр ажиллана.',
   },
   /** Backend (Cloudflare Worker, D105)-тэй холболтын тэмдэг — header-т */
   server: {
-    loading: 'Сервер: шалгаж байна…',
-    online: (floorCount: number) => `Сервер: холбогдсон · ${floorCount} давхар`,
-    offline: 'Сервер: холболтгүй',
-    /** Холбогдсон үеийн tooltip: серверээс ирсэн барилгын нэр */
-    onlineTitle: (name: string) => `REST API-аас авсан: ${name}`,
-    offlineTitle: 'API Worker ажиллахгүй байна. Симуляци браузерт ажилласаар.',
     /** Апп эхлэхэд: барилгын өгөгдөл зөвхөн серверт (D106) */
     startupLoading: 'Барилгын өгөгдлийг серверээс ачаалж байна…',
     startupErrorTitle: 'Сервертэй холбогдож чадсангүй',
