@@ -1,207 +1,184 @@
 /*
- * 2D давхрын жагсаалт. Жагсаалт өөрөө босоо гүйлгэлттэй — олон давхартай үед (1–20, §5.1) dashboard-ыг бүхэлд нь
- * гүйлгэхгүйгээр давхруудыг харна. Дээд өндөр нь дэлгэцийн өндрийн хувь, дээд хязгаартай (layout-ийн хэмжээ,
- * §8.4-ийн токен биш). Сонгосон мөр: surface-2 дэвсгэр + accent хүрээ (§8.3 — матрицад шалгагдсан хослол).
+ * Давхрын лифтний товчлуур (D115). Дээд давхар дээр, нэг багана — барилгын дүрстэй адил дараалал (§8.2).
+ * Товч бүр зөвхөн дугаар; асуудалтай давхар төлөвийн өнгөний дэвсгэр + хүрээ + булангийн дүрстэй (зөвхөн өнгөөр биш,
+ * §8.3). Сонгосон товч лифтний асдаг товч шиг accent-аар гэрэлтэнэ. Дэлгэрэнгүй — «Сонгосон давхар» самбарт.
  */
+.floor-list-panel .ui-panel__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .floor-list {
   display: grid;
-  /* Хамгийн өргөн мөрийн min-content бүх мөрийг сунгаж хэвтээ гүйлгэлт үүсгэхгүй */
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
+  grid-template-columns: 40px;
+  justify-content: center;
+  gap: 6px;
   margin: 0;
   /* Focus-ийн хүрээ (2px + 2px зай, globals.css) гүйлгэх хэсгийн ирмэгт таслагдахгүй */
   padding: var(--space-1);
   list-style: none;
-  /* Утас (< 768 px): нэг баганад бусад самбарыг хэт доош түлхэхгүй */
-  max-height: min(45vh, 22rem);
   overflow-x: hidden;
   overflow-y: auto;
-  /* Жагсаалтын төгсгөлд хүрэхэд хуудас руу гүйлгэлт дамжихгүй */
   overscroll-behavior: contain;
   scroll-padding-block: var(--space-1);
-  scrollbar-gutter: stable;
-  scrollbar-color: var(--color-border-strong) transparent;
-}
-
-/* Таблет: давхрын дэлгэрэнгүйн хажууд */
-@media (min-width: 768px) {
-  .floor-list {
-    max-height: min(55vh, 30rem);
-  }
-}
-
-/* Desktop: 3D-ийн хажуугийн өндөр багана */
-@media (min-width: 1280px) {
-  .floor-list {
-    max-height: min(70vh, 44rem);
-  }
+  scrollbar-width: none;
 }
 
 .floor-list__item {
-  /* Нягт мөр (D100): 1-р мөр түвшин | төлөв, 2-р мөр зориулалт, 3-р мөр гол утга — бүх давхарт ижил бүтэц */
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 2px var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid transparent;
-  border-left-width: 3px;
-  border-radius: var(--radius-md);
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+  user-select: none;
   transition:
     background-color var(--motion-fast) var(--ease-standard),
-    border-color var(--motion-fast) var(--ease-standard);
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
 }
 
 .floor-list__item:hover {
-  background: var(--color-surface-2);
-}
-
-.floor-list__item--selected {
-  background: var(--color-surface-2);
-  border-color: var(--color-accent);
-}
-
-.floor-list__level {
+  border-color: var(--color-text-secondary);
   color: var(--color-text-primary);
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
 }
 
-.floor-list__status {
-  justify-self: end;
-}
-
-.floor-list__usage,
-.floor-list__metrics {
-  grid-column: 1 / -1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--font-size-12);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.floor-list__usage {
-  color: var(--color-text-secondary);
-}
-
-.floor-list__alerts {
-  color: var(--color-text-secondary);
-}
-
-/* Хэвийн бус төлөвийн бичвэр (§8.3 — surface-1/2 дээр бичвэрт шалгагдсан өнгө) */
-.floor-list__state {
-  font-weight: var(--font-weight-medium);
-}
-.floor-list__state--warning {
+/* Асуудалтай давхар: төлөвийн өнгөөр тод бичвэр, хүрээ, бүдэг дэвсгэр */
+.floor-list__item--warning {
+  border-color: var(--color-status-warning);
+  background: color-mix(in srgb, var(--color-status-warning) 14%, var(--color-surface-2));
   color: var(--color-status-warning);
 }
-.floor-list__state--critical {
+
+.floor-list__item--critical {
+  border-color: var(--color-status-critical);
+  background: color-mix(in srgb, var(--color-status-critical) 18%, var(--color-surface-2));
   color: var(--color-status-critical);
 }
-.floor-list__state--offline,
-.floor-list__state--invalid {
-  color: var(--color-text-secondary);
+
+.floor-list__item--offline {
+  border-style: dashed;
+  color: var(--color-text-muted);
 }
 
-.floor-list__status .ui-status__icon {
-  width: 16px;
-  height: 16px;
-}
-
-/* Гол утга: tabular тоо — давхар хооронд босоо чиглэлд харьцуулахад тэгш */
-.floor-list__metrics {
-  display: flex;
-  gap: var(--space-2);
+.floor-list__item--warning:hover,
+.floor-list__item--critical:hover {
   color: var(--color-text-primary);
-  font-variant-numeric: tabular-nums;
 }
 
-/* Давхрын төлөвийн зүүн хүрээ (D108) — 3D хавтангийн хүрээтэй ижил өнгө. Сонголтын accent хүрээ бусад талд хэвээр.
-   Зүүн хүрээг (side-tab) хөгжүүлэгч D100-д хэвээр үлдээхээр шийдсэн; өнгө ганцаараа биш — мөр бүрт төлөвийн тэмдэг бий. */
-.floor-list__item--normal {
-  border-left-color: var(--color-status-normal);
-}
-.floor-list__item--warning {
-  border-left-color: var(--color-status-warning);
-}
-.floor-list__item--critical {
-  border-left-color: var(--color-status-critical);
-}
-.floor-list__item--offline,
-.floor-list__item--invalid {
-  border-left-color: var(--color-border-strong);
+/* Сонгосон: лифтний асдаг товч — accent хүрээ + гэрэл. Асуудлын өнгийг дарахгүйн тулд хүрээ биш гадна цагираг */
+.floor-list__item--selected {
+  box-shadow:
+    0 0 0 2px var(--color-bg),
+    0 0 0 4px var(--color-accent),
+    0 2px 10px color-mix(in srgb, var(--color-accent) 35%, transparent);
+  color: var(--color-text-primary);
 }
 
-/* Хэрэгслийн мөр: «Зөвхөн энэ давхар» товч + өнгөний тайлбар */
-.floor-list__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
+.floor-list__item--normal.floor-list__item--selected,
+.floor-list__item--offline.floor-list__item--selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
 }
 
+/* Булангийн жижиг дүрс — асуудлын төрлийг өнгөгүйгээр ч ялгана */
+.floor-list__issue {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 14px;
+  height: 14px;
+  padding: 1px;
+  border-radius: 50%;
+  background: var(--color-surface-1);
+  color: inherit;
+}
+
+.floor-list__item--warning .floor-list__issue {
+  color: var(--color-status-warning);
+}
+
+.floor-list__item--critical .floor-list__issue {
+  color: var(--color-status-critical);
+}
+
+/* «Зөвхөн энэ давхар» (D108) — самбарын доорх дүрстэй toggle */
 .floor-list__isolate {
-  min-height: 28px;
-  padding: var(--space-1) var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 32px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: transparent;
-  color: var(--color-text-primary);
-  font: inherit;
-  font-size: var(--font-size-12);
+  color: var(--color-text-secondary);
   cursor: pointer;
   transition:
     background-color var(--motion-fast) var(--ease-standard),
-    border-color var(--motion-fast) var(--ease-standard);
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard);
 }
+
 .floor-list__isolate:hover:not(:disabled) {
-  background: var(--color-surface-2);
+  border-color: var(--color-text-secondary);
+  color: var(--color-text-primary);
 }
+
 .floor-list__isolate[aria-pressed='true'] {
   border-color: var(--color-accent);
-  background: var(--color-surface-2);
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-strong);
 }
+
 .floor-list__isolate:disabled {
-  color: var(--color-text-secondary);
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
-.floor-list__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-12);
-}
-.floor-list__legend-item::before {
-  content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 4px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.floor-list__legend-item--normal::before {
-  background: var(--color-status-normal);
-}
-.floor-list__legend-item--warning::before {
-  background: var(--color-status-warning);
-}
-.floor-list__legend-item--critical::before {
-  background: var(--color-status-critical);
+/* Утас ба таблет: давхрууд хэвтээ мөрөөр ороож, доош биш хажуу тийш */
+@media (max-width: 1279px) {
+  .floor-list-panel .ui-panel__body {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .floor-list {
+    grid-template-columns: repeat(auto-fill, 40px);
+    flex: 1 1 auto;
+    justify-content: start;
+  }
 }
 
-/* Утас (< 768 px): товчийг хуруугаар дарахад хангалттай өндөр (ui.css-ийн товчтой ижил ≥ 36 px) */
 @media (max-width: 767px) {
+  .floor-list {
+    grid-template-columns: repeat(auto-fill, 44px);
+  }
+
+  .floor-list__item {
+    width: 44px;
+    height: 44px;
+  }
+
   .floor-list__isolate {
-    min-height: 36px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floor-list__item,
+  .floor-list__isolate {
+    transition: none;
   }
 }

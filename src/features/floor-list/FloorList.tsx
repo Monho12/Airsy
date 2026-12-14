@@ -1,13 +1,14 @@
-// 2D давхрын жагсаалт (FR-B4, CLAUDE.md §8.6, §8.8). Phase 3-т 3D-ийн орлуулах харагдац болно (D31).
+// Давхрын лифтний товчлуур (D115; өмнө нь нягт мөрийн жагсаалт, D100): дугаартай товч, асуудалтай давхар өнгө ба
+// дүрстэй. Дэлгэрэнгүй утгыг «Сонгосон давхар» самбар нэг газар харуулна (FR-B4, CLAUDE.md §8.6, §8.8).
 // Гарын удирдлага (§8.8): ↑/↓ сонголтыг шилжүүлнэ, Enter/Space сонгоно, Home/End эхлэл/төгсгөл рүү үсэрнэ.
 // Дээд давхар эхэнд (§8.2 — барилгын дүрстэй адил), тиймээс ↑ нь дээд давхар руу.
 // Жагсаалт өөрөө босоо гүйлгэлттэй (FloorList.css); сонгосон мөрийг үргэлж харагдах хэсэгт байлгана.
+import { CircleDashed, Layers, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, type KeyboardEvent } from 'react';
 
-import { EmptyState, Panel, Skeleton, StatusBadge } from '@/components/ui';
-import { metricSpecs } from '@/domain/config/thresholds';
-import { floorLabelMn, formatMetricValueMn, formatNumberMn, mn } from '@/domain/i18n/mn';
-import type { FloorId, FloorMetricAggregate, HealthStatus, MetricType } from '@/domain/types';
+import { EmptyState, Panel, Skeleton } from '@/components/ui';
+import { floorLabelMn, mn } from '@/domain/i18n/mn';
+import type { FloorId, HealthStatus } from '@/domain/types';
 import { useLiveStore } from '@/store/liveStore';
 import { selectFloorList, type FloorSummary } from '@/store/selectors';
 import { useUiStore } from '@/store/uiStore';
@@ -20,33 +21,25 @@ function revealOption(element: HTMLElement | undefined) {
   element?.scrollIntoView?.({ block: 'nearest' });
 }
 
-/** Мөрөнд харуулах гол утга (D100): агааржуулалтын үзүүлэлт CO₂ ба температур — давхрын хамгийн их (§5.6) */
-const ROW_METRICS: readonly MetricType[] = ['co2', 'temperature'];
-
-/** Өнгөний тайлбарт харуулах төлөвүүд (D108) — 3D хавтан ба мөрийн зүүн хүрээний өнгөтэй ижил */
-const LEGEND: readonly HealthStatus[] = ['normal', 'warning', 'critical'];
-
-function rowMetricText(metric: MetricType, aggregate: FloorMetricAggregate | undefined): string {
-  const { unit, decimals } = metricSpecs[metric];
-  // Зөв хэмжилтгүй бол «Өгөгдөлгүй» — хэзээ ч 0 биш (FR-M5)
-  if (aggregate === undefined) return `${mn.metrics.shortLabel[metric]}: ${mn.common.noData}`;
-  // Температурын нэгж (°C) өөрөө тодорхой тул нягт мөрөнд шошгогүй
-  if (metric === 'temperature') return formatMetricValueMn(aggregate.max, unit, decimals);
-  // Нарийн баганад ppm-ийг орхино — «CO₂ 704» (бүтэн утга нэгжтэй нь «Сонгосон давхар»-т)
-  return `${mn.metrics.shortLabel[metric]} ${formatNumberMn(aggregate.max, decimals)}`;
+/** Товчны нэр (дэлгэц уншигч ба tooltip): «5-р давхар, Анхааруулга, Оффис, 2 дохио» — дугаараас илүү мэдээлэл */
+function floorButtonName(summary: FloorSummary, statusWord: string | null): string {
+  const { floor, activeAlertCount } = summary;
+  return [
+    floorLabelMn(floor.level),
+    statusWord,
+    floor.name,
+    activeAlertCount > 0 ? mn.common.floorAlertCount(activeAlertCount) : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(', ');
 }
 
-function FloorRowMetrics({ aggregates }: { aggregates: FloorSummary['aggregates'] }) {
-  return (
-    <span className="floor-list__metrics">
-      {ROW_METRICS.map((metric) => (
-        <span key={metric} className="floor-list__metric">
-          {rowMetricText(metric, aggregates[metric])}
-        </span>
-      ))}
-    </span>
-  );
-}
+/** Асуудалтай давхрын жижиг тэмдэг (D115) — өнгөнөөс гадна дүрсээр ч ялгана (§8.3) */
+const ISSUE_ICONS: Partial<Record<HealthStatus, LucideIcon>> = {
+  warning: TriangleAlert,
+  critical: OctagonAlert,
+  offline: CircleDashed,
+};
 
 export function FloorList() {
   const snapshot = useLiveStore((state) => state.snapshot);
@@ -123,45 +116,25 @@ export function FloorList() {
 
   const noSelection = selectedFloorId === null;
   return (
-    <Panel title={title}>
+    <Panel title={title} className="floor-list-panel">
       <p className="visually-hidden" id={hintId}>
         {mn.common.floorListHint}
       </p>
-      {/* D108: 3D-д зөвхөн сонгосон давхрыг үлдээж, бусдыг нууна (дахин дарахад бүх давхар буцна) */}
-      <div className="floor-list__toolbar">
-        <button
-          type="button"
-          className="floor-list__isolate"
-          aria-pressed={onlySelectedFloor}
-          disabled={noSelection}
-          title={noSelection ? mn.common.onlySelectedFloorHint : undefined}
-          onClick={() => setOnlySelectedFloor(!onlySelectedFloor)}
-        >
-          {mn.common.onlySelectedFloor}
-        </button>
-        <ul className="floor-list__legend" aria-label={mn.common.statusLegend}>
-          {LEGEND.map((status) => (
-            <li
-              key={status}
-              className={`floor-list__legend-item floor-list__legend-item--${status}`}
-            >
-              {mn.classification.statusLabel[status]}
-            </li>
-          ))}
-        </ul>
-      </div>
       <ul className="floor-list" role="listbox" aria-label={title} aria-describedby={hintId}>
         {floors.map((summary, index) => {
-          const { floor, health, activeAlertCount, aggregates } = summary;
+          const { floor, health } = summary;
           const selected = floor.id === selectedFloorId;
           const shown = health.worstValid ?? health.worst;
+          // Хэвийн боловч өгөгдлийн асуудалтай давхар — саарал тасархай хүрээ
+          const tone: HealthStatus = shown === 'normal' && health.hasDataIssue ? 'offline' : shown;
           const statusWord =
-            shown === 'normal'
-              ? health.hasDataIssue
+            tone === 'normal'
+              ? null
+              : tone === 'offline' && shown === 'normal'
                 ? mn.common.dataIssue
-                : null
-              : mn.classification.statusLabel[shown];
-          const statusTone = shown === 'normal' ? 'offline' : shown;
+                : mn.classification.statusLabel[tone];
+          const IssueIcon = ISSUE_ICONS[tone];
+          const name = floorButtonName(summary, statusWord);
           return (
             <li
               key={floor.id}
@@ -171,39 +144,35 @@ export function FloorList() {
               }}
               role="option"
               aria-selected={selected}
+              aria-label={name}
+              title={name}
               tabIndex={floor.id === focusableId ? 0 : -1}
-              // Зүүн хүрээ давхрын төлөвийн өнгөтэй (D108): ногоон — хэвийн, шар — анхааруулга, улаан — ноцтой
-              className={`floor-list__item floor-list__item--${shown}${selected ? ' floor-list__item--selected' : ''}`}
+              className={`floor-list__item floor-list__item--${tone}${selected ? ' floor-list__item--selected' : ''}`}
               onClick={() => selectFloor(floor.id)}
               onKeyDown={(event) => onKeyDown(event, index, floor.id)}
             >
-              {/* Нягт мөр (D100): түвшин + төлөв · зориулалт · гол утга — давхрыг дарахгүйгээр харьцуулна */}
-              <span className="floor-list__level">{floorLabelMn(floor.level)}</span>
-              <span className="floor-list__status">
-                {/* Нэг л тэмдэг — өгөгдлийн асуудлыг доорх мөрөнд бичвэрээр (нарийн багана) */}
-                <StatusBadge status={shown} compact />
+              <span className="floor-list__number" aria-hidden="true">
+                {floor.level}
               </span>
-              <span className="floor-list__usage" title={floor.name}>
-                {/* Хэвийн бус үед төлөвийн бичвэр зориулалтын өмнө (тэмдэг дээр нь — зөвхөн тэмдэг биш) */}
-                {statusWord !== null && (
-                  <span className={`floor-list__state floor-list__state--${statusTone}`}>
-                    {statusWord}
-                    {' · '}
-                  </span>
-                )}
-                {floor.name}
-                {activeAlertCount > 0 && (
-                  <span className="floor-list__alerts">
-                    {' · '}
-                    {mn.common.floorAlertCount(activeAlertCount)}
-                  </span>
-                )}
-              </span>
-              <FloorRowMetrics aggregates={aggregates} />
+              {IssueIcon !== undefined && (
+                <IssueIcon className="floor-list__issue" aria-hidden="true" focusable="false" />
+              )}
             </li>
           );
         })}
       </ul>
+      {/* D108: 3D-д зөвхөн сонгосон давхрыг үлдээнэ (дахин дарахад бүх давхар буцна) — лифтний самбарын доор */}
+      <button
+        type="button"
+        className="floor-list__isolate"
+        aria-pressed={onlySelectedFloor}
+        aria-label={mn.common.onlySelectedFloor}
+        disabled={noSelection}
+        title={noSelection ? mn.common.onlySelectedFloorHint : mn.common.onlySelectedFloor}
+        onClick={() => setOnlySelectedFloor(!onlySelectedFloor)}
+      >
+        <Layers size={16} aria-hidden="true" focusable="false" />
+      </button>
     </Panel>
   );
 }

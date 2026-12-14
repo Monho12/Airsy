@@ -3,11 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { buildingConfig } from '@/test/domain/building';
-import { floorLabelMn, formatMetricValueMn, formatNumberMn, mn } from '@/domain/i18n/mn';
+import { floorLabelMn, mn } from '@/domain/i18n/mn';
 import { applySnapshot } from '@/store/adapter';
 import { initialLiveState, useLiveStore } from '@/store/liveStore';
 import { createMockSnapshot } from '@/store/mockSnapshot';
-import { selectFloorSummary } from '@/store/selectors';
 import { initialUiState, useUiStore } from '@/store/uiStore';
 
 import { FloorList } from './FloorList';
@@ -49,11 +48,14 @@ describe('FloorList — гүйлгэх жагсаалт', () => {
     expect(listbox).toHaveAccessibleDescription(mn.common.floorListHint);
   });
 
-  it('мөр бүрт давхрын дугаар, нэр, төлөв харагдана', () => {
+  it('товч дээр зөвхөн дугаар; нэр, төлөв нь хүртээмжтэй нэр ба tooltip-д (D115)', () => {
     renderList();
     const f02 = option(2);
-    expect(f02).toHaveTextContent(buildingConfig.floors.F02!.name);
-    expect(f02).toHaveTextContent(mn.classification.statusLabel.warning);
+    expect(f02).toHaveTextContent(/^2$/);
+    expect(f02).toHaveAccessibleName(
+      `${floorLabelMn(2)}, ${mn.classification.statusLabel.warning}, ${buildingConfig.floors.F02!.name}, ${mn.common.floorAlertCount(1)}`,
+    );
+    expect(f02).toHaveAttribute('title', f02.getAttribute('aria-label'));
   });
 
   it('гарын удирдлагаар focus үргэлж харагдах option дээр, roving tabindex нэг л мөрөнд', async () => {
@@ -120,27 +122,15 @@ describe('FloorList — гүйлгэх жагсаалт', () => {
   });
 });
 
-describe('FloorList — нягт мөр (D100)', () => {
-  it('мөр бүрт CO₂ ба температурын давхрын хамгийн их утга; зөв хэмжилтгүй бол «Өгөгдөлгүй»', () => {
-    const snapshot = createMockSnapshot();
-    const summary = selectFloorSummary(snapshot, 'F07')!;
-    renderList();
-    const row = option(7);
-    expect(row).toHaveTextContent(`CO₂ ${formatNumberMn(summary.aggregates.co2!.max, 0)}`);
-    expect(row).toHaveTextContent(
-      formatMetricValueMn(summary.aggregates.temperature!.max, '°C', 1),
-    );
-    expect(row).not.toHaveTextContent(/CO₂ 0(?!\d)/);
-    // Нягт төлөвийн тэмдэг: бичвэр дэлгэц уншигчид хэвээр (§8.3)
-    expect(row).toHaveTextContent(mn.classification.statusLabel.normal);
-  });
-});
-
-describe('FloorList — төлөвийн өнгө ба «Зөвхөн энэ давхар» (D108)', () => {
-  it('мөр бүр давхрын төлөвийн class-тай (зүүн хүрээний өнгө)', () => {
+describe('FloorList — асуудалтай давхрын өнгө ба «Зөвхөн энэ давхар» (D108, D115)', () => {
+  it('асуудалтай давхар төлөвийн class ба булангийн дүрстэй, хэвийн давхар дүрсгүй', () => {
     renderList();
     expect(option(2)).toHaveClass('floor-list__item--warning');
-    expect(screen.getByRole('list', { name: mn.common.statusLegend })).toBeInTheDocument();
+    expect(option(2).querySelector('.floor-list__issue')).not.toBeNull();
+    expect(option(7)).toHaveClass('floor-list__item--normal');
+    expect(option(7).querySelector('.floor-list__issue')).toBeNull();
+    // Өнгөний тайлбар хэрэггүй болсон — төлөв нэр ба дүрсэд
+    expect(screen.queryByRole('list', { name: mn.common.statusLegend })).toBeNull();
   });
 
   it('давхар сонгоогүй үед товч идэвхгүй, сонгосны дараа асааж/унтраана', async () => {

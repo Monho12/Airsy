@@ -134,7 +134,7 @@ export const common = {
   },
   regions: {
     building3d: 'Барилгын 3D загвар',
-    floorList: 'Давхрын жагсаалт',
+    floorList: 'Давхар',
     floorDetails: 'Сонгосон давхар',
     devices: 'Төхөөрөмж',
     alerts: 'Идэвхтэй дохио',

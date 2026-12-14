@@ -191,8 +191,9 @@
   .shell-grid--top {
     grid-template-areas:
       'building3d building3d'
-      'floorList floorDetails'
-      'devices alerts';
+      'floorList floorList'
+      'floorDetails devices'
+      'alerts alerts';
   }
 
   .shell-grid--bottom {
@@ -240,7 +241,7 @@
   }
 
   .shell-grid--top {
-    grid-template-columns: 200px minmax(0, 1fr) 360px;
+    grid-template-columns: 80px minmax(0, 1fr) 360px;
     grid-template-rows: repeat(3, minmax(120px, auto));
     grid-template-areas:
       'floorList building3d floorDetails'
@@ -272,14 +273,21 @@
   }
 
   .shell-region--floorList .ui-panel__body {
-    display: flex;
     flex: 1 1 auto;
-    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Нарийн баганад самбарын дотоод зай багасна — товч 40 px + focus-ийн цагираг */
+  .shell-region--floorList .ui-panel {
+    padding-inline: var(--space-2);
+  }
+
+  .shell-region--floorList .ui-panel__header {
+    justify-content: center;
   }
 
   .shell-region--floorList .floor-list {
     flex: 1 1 auto;
-    max-height: none;
     min-height: 0;
   }
 

@@ -119,8 +119,11 @@ describe('Dashboard — жишээ snapshot-оор', () => {
     // Зөвхөн давхрын жагсаалтын сонголтууд (хандлагын графикийн <select> ч option-той)
     const options = within(screen.getByRole('listbox')).getAllByRole('option');
     expect(options).toHaveLength(buildingConfig.building.floorIds.length);
-    expect(options[0]).toHaveTextContent(floorLabelMn(buildingConfig.building.floorIds.length));
-    expect(options.at(-1)).toHaveTextContent(floorLabelMn(1));
+    // Лифтний товч (D115): нэр нь «N-р давхар, …»
+    expect(options[0]).toHaveAccessibleName(
+      new RegExp(`^${floorLabelMn(buildingConfig.building.floorIds.length)}`),
+    );
+    expect(options.at(-1)).toHaveAccessibleName(new RegExp(`^${floorLabelMn(1)}`));
   });
 
   it('өөр давхар сонгоход дэлгэрэнгүй шинэчлэгдэнэ', async () => {
