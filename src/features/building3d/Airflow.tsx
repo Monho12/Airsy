@@ -2,7 +2,8 @@
 // дагуу ~8 нимгэн муруй шугамын багц, supply → exhaust чиглэлд гүйх зөөлөн гэрлийн долгионтой (цэг, бөмбөлөг байхгүй).
 // Өнгө зам дагуу `--color-accent` (цэвэр агаар) → `--color-text-secondary` (хэрэглэсэн агаар); яаралтай байдлын үед
 // галын давхарт `--color-status-critical`. Шугамын тоо, тод байдал, долгионы хурд нь сэнсний урсгалтай пропорциональ;
-// SF ба EF хоёулаа OFF бол харагдахгүй. Сонгосон давхар бүрэн тод, бусад ~30%.
+// SF ба EF хоёулаа OFF бол харагдахгүй. Урсгал нь синтетик м³/ц-аас (D120; симуляцийн утга, хэмжилт биш).
+// Сонгосон давхар бүрэн тод, бусад ~30%.
 // Нэг merged ribbon mesh + ShaderMaterial (1 draw call); өргөнийг vertex shader дэлгэцийн пикселээр тооцно.
 // Frame бүрт зөвхөн давхрын uniform-ийг (≤ 20 тоо) шинэчилнэ — төлөвийг React биш `getState()`-ээс (§11.2).
 // Хөдөлгөөн багасгах үед шугам хөдөлгөөнгүй, exhaust үзүүрт чиглэлийн сум (§8.5).
@@ -239,7 +240,7 @@ export function Airflow({
       // Сонгосон давхрын дээрх давхрын урсгал нуугдана (D88); «Зөвхөн энэ давхар» үед бусад бүх давхрынх (D108)
       const airflow = isHiddenFloor(floor.floorId, selectedFloorId, onlySelectedFloor)
         ? 0
-        : floorAirflow(devices, config, floor.floorId);
+        : floorAirflow(devices, config, floor.floorId, snapshot?.simTime ?? 0);
       counts[f] = streamlineCount(airflow);
       airflows[f] = airflow;
       emphasis[f] = floorEmphasis(floor.floorId, selectedFloorId);

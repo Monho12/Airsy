@@ -169,22 +169,34 @@ describe('урсгалын шугамын geometry (D85)', () => {
   });
 });
 
-describe('давхрын урсгал (SF ба EF-ийн их нь)', () => {
-  it('суурь төлөвт LOW (0.25); төхөөрөмж байхгүй бол 0', () => {
+describe('давхрын урсгал (синтетик м³/ц, D120)', () => {
+  it('суурь LOW үед ~0.25 орчим, м³/ц хэлбэлзэхэд өөрчлөгдөнө; төхөөрөмж байхгүй бол 0', () => {
     const snapshot = createMockSnapshot();
-    expect(floorAirflow(snapshot.devices, buildingConfig, 'F07')).toBe(fanAirflow.LOW);
+    const low = floorAirflow(snapshot.devices, buildingConfig, 'F07', 0);
+    expect(low).toBeGreaterThan(fanAirflow.LOW * 0.9);
+    expect(low).toBeLessThan(fanAirflow.LOW * 1.1);
+    // Өөр цагт өөр утга — анимаци өгөгдлөөр шинэчлэгдэнэ (урьдчилан тогтоосон биш)
+    const later = floorAirflow(snapshot.devices, buildingConfig, 'F07', 40 * 60_000);
+    expect(later).not.toBe(low);
     expect(floorAirflow(null, buildingConfig, 'F07')).toBe(0);
-    const devices = {
+  });
+
+  it('SF OFF, EF BOOST үед гаргах урсгалаар өндөр; хоёулаа OFF бол 0', () => {
+    const snapshot = createMockSnapshot();
+    const set = (sf: 'OFF' | 'BOOST', ef: 'OFF' | 'BOOST') => ({
       ...snapshot.devices,
       'F07-SF': {
         ...snapshot.devices['F07-SF']!,
-        state: { kind: 'supply_fan' as const, level: 'OFF' as const },
+        state: { kind: 'supply_fan' as const, level: sf },
       },
       'F07-EF': {
         ...snapshot.devices['F07-EF']!,
-        state: { kind: 'exhaust_fan' as const, level: 'BOOST' as const },
+        state: { kind: 'exhaust_fan' as const, level: ef },
       },
-    };
-    expect(floorAirflow(devices, buildingConfig, 'F07')).toBe(1);
+    });
+    const boost = floorAirflow(set('OFF', 'BOOST'), buildingConfig, 'F07');
+    expect(boost).toBeGreaterThan(0.9);
+    expect(boost).toBeLessThanOrEqual(1);
+    expect(floorAirflow(set('OFF', 'OFF'), buildingConfig, 'F07')).toBe(0);
   });
 });
