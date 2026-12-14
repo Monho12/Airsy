@@ -16,6 +16,7 @@ export function RealtimeStatus() {
   return (
     <p className={`realtime-status realtime-status--${status}`} title={t.title}>
       <span className="realtime-status__dot" aria-hidden="true" />
+      <span className="visually-hidden">{t.label}: </span>
       {text}
     </p>
   );

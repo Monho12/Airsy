@@ -1,4 +1,4 @@
-/* Шууд холболтын тэмдэг (D110) — sim-badge-тэй ижил жижиг хэмжээ */
+/* Шууд холболтын тэмдэг (D110, D117) — цэг + богино бичвэр, бүтэн тайлбар tooltip-д */
 .realtime-status {
   display: inline-flex;
   align-items: center;

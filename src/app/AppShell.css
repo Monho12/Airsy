@@ -246,7 +246,56 @@
   font-size: var(--font-size-13);
 }
 
-/* 3D хэсгийн товч: «Дахин оролдох» (орлуулалтад) ба «Харагдацыг сэргээх» (3D горимд) — хоёулаа бодит үйлдэлтэй (§8.7).
+/* 3D горим (D117): гарчиг нүдэнд нуугдана (дэлгэц уншигчид region-ийн нэр хэвээр), «Харагдацыг сэргээх» дүрстэй
+   товч canvas-ийн баруун дээд буланд — 3D хамгийн их талбайг эзэлнэ. */
+.building3d-region {
+  position: relative;
+}
+
+.building3d-region > .ui-panel__header {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+}
+
+.building3d-region > .ui-panel__header > .ui-panel__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.building3d-reset {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-surface-1) 85%, transparent);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard);
+}
+
+.building3d-reset:hover {
+  border-color: var(--color-text-secondary);
+  color: var(--color-text-primary);
+}
+
+@media (max-width: 767px) {
+  .building3d-reset {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* 3D хэсгийн товч: «Дахин оролдох» ба «3D ачаалах» (орлуулалтад) — бодит үйлдэлтэй (§8.7).
    Focus-ийн хүрээ globals.css-ээс. */
 .shell-button {
   padding: var(--space-2) var(--space-3);
@@ -263,16 +312,6 @@
 
 .shell-button:hover {
   background: var(--color-surface-2);
-}
-
-/* Хоёрдогч (жишээ нь «Харагдацыг сэргээх», D101) — `.ui-button--secondary`-тэй ижил токен */
-.shell-button--secondary {
-  border-color: var(--color-border-strong);
-  color: var(--color-text-primary);
-}
-
-.shell-button--secondary:hover {
-  border-color: var(--color-text-secondary);
 }
 
 @media (max-width: 767px) {
