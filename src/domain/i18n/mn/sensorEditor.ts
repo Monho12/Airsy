@@ -1,17 +1,12 @@
 // Мэдрэгчийн editor-ын бичвэр (D109)
 export const sensorEditor = {
-  /** Самбарыг нээх/хаах товч (aria-expanded) */
-  toggleOpen: 'Засварлагч нээх',
-  toggleClose: 'Засварлагч хаах',
-  intro:
-    'Өрөөнд мэдрэгч нэмэх, зөөх, устгах. Өөрчлөлт өгөгдлийн санд хадгалагдаж, симуляци шинэ тохиргоогоор дахин эхэлнэ.',
-  tokenLabel: 'Editor-ын түлхүүр',
+  tokenLabel: 'Түлхүүр',
+  /** Оролтын тайлбар (title) — самбарт байнга харагдахгүй (D121) */
   tokenHint: 'Серверийн EDITOR_TOKEN. Зөвхөн энэ хөтчийн session-д хадгалагдана.',
-  selectRoom: '3D эсвэл давхрын жагсаалтаас өрөө сонгоно уу.',
-  roomTitle: (name: string) => `Өрөө: ${name}`,
+  selectRoom: '3D дээр өрөө сонгоно уу.',
   missing: 'Байхгүй',
-  placedAt: (x: string, z: string) => `x ${x} · z ${z} м`,
-  atMarker: 'Өрөөний төвд',
+  placed: 'Байрлуулсан',
+  atMarker: 'Төвд',
   add: 'Нэмэх',
   move: 'Зөөх',
   remove: 'Устгах',

@@ -1,24 +1,25 @@
-// App shell: дээд төлөвийн мөр ба гол layout (CLAUDE.md §8.2). Phase 2-т dashboard самбарууд жишээ snapshot-оор;
-// Phase 3-т 3D барилга (lazy, WebGL-гүй үед орлуулалттай); Phase 6-д сценарийн самбар, яаралтай мөр (§6.9) ба
-// хандлагын график. Хэрэгжээгүй хэсэг гарвал зөвхөн шошготой орлуулагч — хуурамч удирдлагагүй (§8.7).
-import { useCallback, useEffect, useId, useRef, useState, type ComponentType } from 'react';
+// App shell (CLAUDE.md §8.2, D121): дээд мөр + бүтэн дэлгэцийн 3D барилга. 3D бол мэдээллийн гол эх сурвалж —
+// давхрын өнгө, агаарын урсгал барилгын төлөвийг харуулна. Давхрын товч зүүн ирмэгээс, дэлгэрэнгүй ба удирдлага
+// баруун ирмэгээс гулсуулахад (эсвэл ирмэгийн товчоор) гарна. Бүх дэлгэцийн хэмжээнд ижил бүтэц.
+// Хэрэгжээгүй хэсэг гарвал зөвхөн шошготой орлуулагч — хуурамч удирдлагагүй (§8.7).
+import { Building2, PanelRight } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { mn } from '@/domain/i18n/mn';
-import { AlertList, CriticalAlertAnnouncer } from '@/features/alerts';
-import { TrendChart } from '@/features/charts';
-import { DeviceList } from '@/features/devices';
-import { EventTimeline } from '@/features/events';
-import { FloorDetails } from '@/features/floor-details';
+import { CriticalAlertAnnouncer } from '@/features/alerts';
 import { FloorList } from '@/features/floor-list';
 import { RealtimeStatus } from '@/features/realtime-status';
 import { EmergencyBar, ScenarioPanel } from '@/features/scenarios';
-import { SensorEditor } from '@/features/sensor-editor';
 import { SimulationTransport, StatusBar } from '@/features/status-bar';
 import { useConfigGeneration } from '@/store/buildingConfig';
+import { useLiveStore } from '@/store/liveStore';
+import { selectFloorList } from '@/store/selectors';
+import { useUiStore } from '@/store/uiStore';
 
 import { Building3DRegion } from './Building3DRegion';
+import { DetailPanel } from './DetailPanel';
 import { PanelErrorBoundary } from './PanelErrorBoundary';
-import { PhoneLayout } from './PhoneLayout';
+import { SideDrawer } from './SideDrawer';
 import { SimulationDrawer, SimulationToggle } from './SimulationPanel';
 import { useFollowScenarioFloor } from './useFollowScenarioFloor';
 import { useMediaQuery } from './useMediaQuery';
@@ -27,75 +28,40 @@ import './AppShell.css';
 
 const { common } = mn;
 
-/** Утасны табтай бүтэц (< 768 px, §8.2, D52). CSS-ийн таблетын breakpoint (768 px)-тэй ижил. */
+/** Утсан дээр (< 768 px) 3D-ийг анхдагчаар ачаалахгүй — «3D харагдац ачаалах» товч (§8.2, D52) */
 const PHONE_QUERY = '(max-width: 767px)';
 
-type RegionKey = keyof typeof common.regions;
-
-/**
- * §8.2-ын эрэмбээр (тодоос → бага руу), хоёр grid-д хуваасан (D85): дээд хэсэг (3D, давхрын жагсаалт, баруун
- * багана) ба доод хэсэг (график, үйл явдал, сценари). Sticky элемент grid контейнертээ хязгаарлагддаг тул
- * давхрын жагсаалт ба 3D зөвхөн дээд хэсгийн хүрээнд бэхлэгдэж, доод хэсэг рүү давхарлахгүй.
- */
-const REGION_GROUPS: readonly { key: 'top' | 'bottom'; regions: readonly RegionKey[] }[] = [
-  { key: 'top', regions: ['building3d', 'floorList', 'floorDetails', 'devices', 'alerts'] },
-  // Сценари доод хэсгээс header-ийн симуляцийн самбар руу шилжсэн (D116)
-  { key: 'bottom', regions: ['trends', 'events', 'sensorEditor'] },
-];
-
-/** Хэрэгжсэн самбарууд; байхгүй бол орлуулагч (§8.7) */
-const PANELS: Partial<Record<RegionKey, ComponentType>> = {
-  building3d: Building3DRegion,
-  floorList: FloorList,
-  floorDetails: FloorDetails,
-  devices: DeviceList,
-  alerts: AlertList,
-  trends: TrendChart,
-  events: EventTimeline,
-  sensorEditor: SensorEditor,
-};
-
-function PlaceholderRegion({ region }: { region: RegionKey }) {
-  const headingId = `region-${region}-title`;
-  return (
-    <section className={`shell-region shell-region--${region}`} aria-labelledby={headingId}>
-      <h2 id={headingId} className="shell-region__title">
-        {common.regions[region]}
-      </h2>
-      <p className="shell-region__note">{common.placeholderNote}</p>
-    </section>
-  );
+/** Асуудалтай (анхааруулга, ноцтой, өгөгдлийн асуудал) давхрын тоо — зүүн ирмэгийн тэмдэгт */
+function useIssueFloorCount(): number {
+  return useLiveStore((state) => {
+    if (state.snapshot === null) return 0;
+    return selectFloorList(state.snapshot).filter(
+      ({ health }) => health.worst !== 'normal' || health.hasDataIssue,
+    ).length;
+  });
 }
 
-/**
- * Дээд хэсгийн (төлөвийн мөр + яаралтай мөр) өндрийг `--shell-top-height` болгон shell-д дамжуулна (D85).
- * Desktop-д sticky давхрын жагсаалт ба 3D энэ өндрийн доор бэхлэгдэж, өндөр нь `100dvh − дээд хэсэг` болно.
- * Мөр ороох (wrap) эсвэл яаралтай мөр гарахад өндөр өөрчлөгддөг тул ResizeObserver-ээр дагана.
- */
-function useTopHeightVar() {
-  const shellRef = useRef<HTMLDivElement>(null);
-  const topRef = useRef<HTMLDivElement>(null);
+/** Давхар сонгогдоход (3D эсвэл давхрын товчоор) баруун самбар «Давхар» табаар нээгдэнэ */
+function useOpenDetailsOnSelect() {
+  const selectedFloorId = useUiStore((state) => state.selectedFloorId);
+  const previous = useRef(selectedFloorId);
   useEffect(() => {
-    const shell = shellRef.current;
-    const top = topRef.current;
-    if (shell === null || top === null) return;
-    const sync = () => shell.style.setProperty('--shell-top-height', `${top.offsetHeight}px`);
-    sync();
-    if (typeof ResizeObserver !== 'function') return;
-    const observer = new ResizeObserver(sync);
-    observer.observe(top);
-    return () => observer.disconnect();
-  }, []);
-  return { shellRef, topRef };
+    if (selectedFloorId !== null && selectedFloorId !== previous.current) {
+      useUiStore.getState().openDetailDrawer('floor');
+    }
+    previous.current = selectedFloorId;
+  }, [selectedFloorId]);
 }
 
 export function AppShell() {
-  const { shellRef, topRef } = useTopHeightVar();
   const isPhone = useMediaQuery(PHONE_QUERY);
-  // Тохиргоо шинэчлэгдэхэд (D119) 3D-ээс бусад самбар шинэ `key`-ээр — 3D өөрөө canvas-аа хадгалж шинэчлэгдэнэ
+  // Тохиргоо шинэчлэгдэхэд (D119) давхрын товч шинэ тохиргоогоор — 3D өөрөө canvas-аа хадгалж шинэчлэгдэнэ
   const generation = useConfigGeneration();
   useFollowScenarioFloor();
+  useOpenDetailsOnSelect();
   const drawerId = useId();
+  const floorsId = useId();
+  const detailsId = useId();
   const [simOpen, setSimOpen] = useState(false);
   const toggleRef = useRef<HTMLDivElement>(null);
   const closeSim = useCallback(() => {
@@ -103,9 +69,16 @@ export function AppShell() {
     // Самбар дотор focus байсан бол товч руу буцаана (хаагдсан самбар inert болно)
     toggleRef.current?.querySelector('button')?.focus();
   }, []);
+  const floorsOpen = useUiStore((state) => state.floorDrawerOpen);
+  const detailsOpen = useUiStore((state) => state.detailDrawerOpen);
+  const setFloorsOpen = useUiStore((state) => state.setFloorDrawerOpen);
+  const openDetails = useUiStore((state) => state.openDetailDrawer);
+  const closeDetails = useUiStore((state) => state.closeDetailDrawer);
+  const issueFloors = useIssueFloorCount();
+
   return (
-    <div className="shell" ref={shellRef}>
-      <div className="shell-top" ref={topRef}>
+    <div className="shell">
+      <div className="shell-top">
         <header className="shell-header">
           <h1 className="shell-header__brand">
             <span className="shell-header__app">{common.appName}</span>
@@ -137,30 +110,48 @@ export function AppShell() {
       {/* Шинэ ноцтой дохиог дэлгэц уншигчид мэдэгдэнэ (FR-A5, §8.8) */}
       <CriticalAlertAnnouncer />
 
-      <main className="shell-main">
-        {isPhone ? (
-          <PhoneLayout key={generation} panels={PANELS} />
-        ) : (
-          REGION_GROUPS.map((group) => (
-            <div key={group.key} className={`shell-grid shell-grid--${group.key}`}>
-              {group.regions.map((region) => {
-                const Panel = PANELS[region];
-                if (Panel === undefined) return <PlaceholderRegion key={region} region={region} />;
-                // Wrapper нь зөвхөн grid-ийн байрлалыг өгнө; самбар өөрөө region (section) болно
-                return (
-                  <div
-                    key={region === 'building3d' ? region : `${region}-${generation}`}
-                    className={`shell-slot shell-region--${region}`}
-                  >
-                    <PanelErrorBoundary title={common.regions[region]}>
-                      <Panel />
-                    </PanelErrorBoundary>
-                  </div>
-                );
-              })}
-            </div>
-          ))
-        )}
+      <main className="shell-stage">
+        <div className="shell-stage__scene">
+          <PanelErrorBoundary title={common.regions.building3d}>
+            <Building3DRegion deferred={isPhone} />
+          </PanelErrorBoundary>
+        </div>
+
+        <SideDrawer
+          side="left"
+          id={floorsId}
+          label={common.drawer.floors}
+          open={floorsOpen}
+          onOpen={() => setFloorsOpen(true)}
+          onClose={() => setFloorsOpen(false)}
+          icon={<Building2 size={18} aria-hidden="true" focusable="false" />}
+          badge={
+            issueFloors > 0 ? (
+              <span
+                className="side-drawer__badge"
+                aria-label={common.drawer.floorsIssue(issueFloors)}
+              >
+                {issueFloors}
+              </span>
+            ) : undefined
+          }
+        >
+          <PanelErrorBoundary key={generation} title={common.regions.floorList}>
+            <FloorList />
+          </PanelErrorBoundary>
+        </SideDrawer>
+
+        <SideDrawer
+          side="right"
+          id={detailsId}
+          label={common.drawer.details}
+          open={detailsOpen}
+          onOpen={() => openDetails()}
+          onClose={closeDetails}
+          icon={<PanelRight size={18} aria-hidden="true" focusable="false" />}
+        >
+          <DetailPanel open={detailsOpen} />
+        </SideDrawer>
       </main>
     </div>
   );

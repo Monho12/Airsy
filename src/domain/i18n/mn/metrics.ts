@@ -12,6 +12,15 @@ export const metrics = {
   } satisfies Record<MetricType, string>,
 
   /** Богино нэр — өгүүлбэр дотор («CO₂ 1,240 ppm байна.») ба нягт харагдацад */
+  /** Хүснэгтийн баганын маш богино нэр (D121) — бүтэн нэр `label`-д (abbr title) */
+  columnLabel: {
+    temperature: '°C',
+    co2: 'CO₂',
+    humidity: '%RH',
+    pm25: 'PM2.5',
+    voc: 'VOC',
+  } satisfies Record<MetricType, string>,
+
   shortLabel: {
     temperature: 'Температур',
     co2: 'CO₂',

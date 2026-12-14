@@ -1,12 +1,22 @@
-// Сонгосон давхрын дэлгэрэнгүй: давхрын төлөв, бүс бүрийн 5 утга ба ангилал (FR-M1, FR-M3, FR-M5, CLAUDE.md §8.2).
+// Сонгосон давхрын нягт харагдац (D121; FR-M1, FR-M3, FR-M5, CLAUDE.md §8.2). Хөгжүүлэгчийн хүсэлт: «давхрын
+// ерөнхий төлөв НЭГ газар, мэдрэгч бүрийн утга тусдаа; "Хэвийн бус" гэх мэт шошгыг давтахгүй; гүйлгэлтгүй».
+// Бүтэц: гарчиг + нэг төлөвийн тэмдэг → агаарын урсгал (синтетик м³/ц, D120) → бүс × 5 хэмжигдэхүүний хүснэгт (өнгө
+// зөвхөн хэвийн бус нүдэнд, төлөвийн үг зөвхөн дэлгэц уншигчид) → сонгосон бүсийн тайлбар ба өрөөний сценари.
 // Тоон босго энд байхгүй — ангилал, тайлбар snapshot-оос, нарийвчлал тохиргооноос (FR-M2).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 
-import { EmptyState, HealthIndicator, MetricValue, Panel, Skeleton } from '@/components/ui';
+import { EmptyState, HealthIndicator, Panel, Skeleton } from '@/components/ui';
+import { floorAirflowM3h } from '@/domain/config/airflow';
 import { METRICS } from '@/domain/config/building';
 import { metricSpecs } from '@/domain/config/thresholds';
-import { floorLabelMn, formatMetricValueMn, formatTimeMn, mn } from '@/domain/i18n/mn';
-import type { LiveSnapshot, SensorReading } from '@/domain/types';
+import {
+  floorLabelMn,
+  formatMetricValueMn,
+  formatNumberMn,
+  formatTimeMn,
+  mn,
+} from '@/domain/i18n/mn';
+import type { LiveSnapshot, MetricType, SensorReading } from '@/domain/types';
 import { getBuildingConfig } from '@/store/buildingConfig';
 import { useLiveStore } from '@/store/liveStore';
 import {
@@ -20,6 +30,8 @@ import { useUiStore } from '@/store/uiStore';
 import { RoomScenarioConfirm } from './RoomScenarioConfirm';
 import { RoomScenarios } from './RoomScenarios';
 import './FloorDetails.css';
+
+const view = mn.common.floorView;
 
 /** Бүсийн холболтын бичвэр. Нэг ч мэдрэгч холболтгүй/хуучирсан бол «Холбогдсон» гэж хэзээ ч бичихгүй (FR-M1, FR-M5). */
 function connectionText({ total, stale, offline }: AreaConnectionSummary): string {
@@ -50,141 +62,153 @@ function AreaMeasurementMeta({ connection }: { connection: AreaConnectionSummary
   );
 }
 
-/** Нягт мөрийн утга — холболтгүй/буруу утгыг хэзээ ч 0 гэж харуулахгүй (FR-M5; MetricValue-тэй ижил дүрэм) */
-function compactValue(reading: SensorReading | undefined, decimals: number): string {
-  if (reading === undefined || reading.status === 'offline' || reading.value === null) {
-    return mn.common.noData;
-  }
-  if (reading.status === 'invalid') return mn.classification.statusLabel.invalid;
-  return formatMetricValueMn(reading.value, reading.unit, decimals);
-}
-
-/** Бүсийн бүтэн дэлгэрэнгүй: хэмжилтийн мөр + 5 утга */
-function AreaBody({ readings, connection }: Pick<AreaSummary, 'readings' | 'connection'>) {
+/**
+ * Хүснэгтийн нүд: зөвхөн тоо (нэгж баганын гарчигт). Холболтгүй/буруу утга хэзээ ч 0 биш — «—» ба дэлгэц уншигчид
+ * шалтгаан (FR-M5). Хэвийн бус төлөвийн үг харагдахгүй, өнгөөр; дэлгэц уншигчид үгээр.
+ */
+function ReadingCell({
+  reading,
+  metric,
+}: {
+  reading: SensorReading | undefined;
+  metric: MetricType;
+}) {
+  const status = reading?.status ?? 'offline';
+  const missing = reading === undefined || reading.value === null || status === 'offline';
+  const text =
+    missing || status === 'invalid'
+      ? view.unknown
+      : formatNumberMn(reading!.value!, metricSpecs[metric].decimals);
+  const spoken = missing ? mn.common.noData : mn.classification.statusLabel[status];
+  const stale = reading?.connection === 'stale';
+  // Холболтгүй үед сүүлийн зөв утга title-д (FR-M5: «—» нь 0 биш, сүүлийн утга нуугдахгүй)
+  const last =
+    missing && reading?.lastValidValue != null && reading.lastValidAt != null
+      ? `${mn.common.lastValue}: ${formatMetricValueMn(reading.lastValidValue, reading.unit, metricSpecs[metric].decimals)} · ${formatTimeMn(reading.lastValidAt)}`
+      : null;
   return (
-    <>
-      <AreaMeasurementMeta connection={connection} />
-      <div className="floor-details__metrics">
-        {METRICS.map((metric) => (
-          <MetricValue
-            key={metric}
-            label={mn.metrics.label[metric]}
-            reading={readings[metric]}
-            decimals={metricSpecs[metric].decimals}
-          />
-        ))}
-      </div>
-    </>
+    <td
+      className="floor-details__cell"
+      data-status={missing ? 'offline' : status}
+      data-stale={stale || undefined}
+      title={last ?? reading?.explanation ?? (missing ? mn.common.noData : undefined)}
+    >
+      {text}
+      {(missing || status !== 'normal' || stale) && (
+        <span className="visually-hidden">
+          {' '}
+          {spoken}
+          {stale ? `, ${mn.common.stale}` : ''}
+        </span>
+      )}
+    </td>
   );
 }
 
-/**
- * Гадна цаг агаарын станц (§5.3, D100) — давхар сонгоогүй үед самбар хоосон биш, удирдлагын шийдвэрт нөлөөлдөг
- * (үнэгүй хөргөлт, гадна агаарын хязгаарлалт §6.3–6.5) гадна нөхцөлийг харуулна. Утга OUT-* мэдрэгчээс шууд.
- */
-function OutdoorStation({ snapshot }: { snapshot: LiveSnapshot }) {
-  const config = getBuildingConfig();
-  const sensors = config.building.outdoorSensorIds
-    .map((id) => config.sensors[id])
-    .filter((sensor) => sensor !== undefined);
+/** Сонгосон бүсийн тайлбар: хэмжилтийн хугацаа, холболт, хэвийн бус утгын шалтгаан, өрөөний сценари */
+function SelectedArea({ summary }: { summary: AreaSummary }) {
+  const notes = METRICS.map((metric) => summary.readings[metric])
+    .filter(
+      (reading): reading is SensorReading =>
+        reading !== undefined && reading.status !== 'offline' && reading.explanation !== null,
+    )
+    .map((reading) => reading.explanation!);
   return (
-    <section className="floor-details__area" aria-label={mn.common.outdoorStation}>
-      <h4 className="floor-details__area-name">{mn.common.outdoorStation}</h4>
-      <div className="floor-details__metrics">
-        {sensors.map((sensor) => (
-          <MetricValue
-            key={sensor.id}
-            label={mn.metrics.label[sensor.metric]}
-            reading={snapshot.readings[sensor.id]}
-            decimals={metricSpecs[sensor.metric].decimals}
-          />
-        ))}
+    <section className="floor-details__selected" aria-label={summary.area.name}>
+      <div className="floor-details__selected-head">
+        <h4 className="floor-details__selected-name">{summary.area.name}</h4>
+        <AreaMeasurementMeta connection={summary.connection} />
       </div>
+      {notes.length > 0 && (
+        <ul className="floor-details__notes">
+          {notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      )}
+      <RoomScenarios area={summary.area} />
     </section>
   );
 }
 
-/**
- * Өрөөний нягт мөр (D89): нэр + төлөв + гол утга; дарахад бүтэн дэлгэрэнгүй задарна. Гол утга нь хамгийн муу
- * төлөвтэй хэмжигдэхүүн (selector тооцно).
- */
-function RoomRow({ summary }: { summary: AreaSummary }) {
-  const [manualOpen, setManualOpen] = useState(false);
-  const { area, readings, health, connection, keyMetric } = summary;
-  // 3D-д өрөө (шошго эсвэл мэдрэгчийн зангилаа) сонгогдоход мөр задарна (С7, D93)
-  const selected = useUiStore((state) => state.selectedAreaId === area.id);
+/** Бүс × хэмжигдэхүүний хүснэгт. Мөрийн нэрийг дарахад бүс сонгогдож 3D-д тодорно (D93). */
+function AreaTable({
+  caption,
+  rows,
+  selectedAreaId,
+}: {
+  caption: string;
+  rows: { id: string; name: string; readings: AreaSummary['readings']; selectable: boolean }[];
+  selectedAreaId: string | null;
+}) {
   const selectArea = useUiStore((state) => state.selectArea);
-  const open = manualOpen || selected;
-  // Хаагдах үед агуулга шилжилт дуустал үлдэнэ (D94); хөдөлгөөн багасгах үед шууд
-  const reducedMotion = useUiStore((state) => state.reducedMotion);
-  const [rendered, setRendered] = useState(open);
-  if (open && !rendered) setRendered(true);
-  if (!open && rendered && reducedMotion) setRendered(false);
-  const rowRef = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    // jsdom-д scrollIntoView байхгүй
-    if (selected) rowRef.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [selected]);
-  const toggle = () => {
-    if (open) {
-      setManualOpen(false);
-      if (selected) selectArea(null);
-    } else {
-      setManualOpen(true);
-    }
-  };
-  const bodyId = `room-${area.id}`;
   return (
-    <li ref={rowRef} className="floor-details__room">
-      <button
-        type="button"
-        className="floor-details__room-row"
-        aria-expanded={open}
-        aria-controls={bodyId}
-        onClick={toggle}
-      >
-        <span className="floor-details__room-name">
-          {area.name}
-          {area.controlRole === 'monitorOnly' && (
-            <span className="floor-details__room-tag">{mn.common.rooms.monitorOnly}</span>
-          )}
-        </span>
-        <span className="floor-details__room-value">
-          {mn.metrics.shortLabel[keyMetric]}{' '}
-          {compactValue(readings[keyMetric], metricSpecs[keyMetric].decimals)}
-        </span>
-        <HealthIndicator {...health} />
-      </button>
-      <div
-        className="floor-details__room-collapse"
-        data-open={open}
-        onTransitionEnd={(event) => {
-          if (event.target === event.currentTarget && !open) setRendered(false);
-        }}
-      >
-        <div className="floor-details__room-collapse-inner">
-          {rendered && (
-            <section
-              id={bodyId}
-              className="floor-details__room-body"
-              aria-label={area.name}
-              // Хаагдаж буй агуулга дэлгэц уншигч ба гарын focus-ээс гадуур
-              aria-hidden={open ? undefined : true}
-              inert={!open}
-            >
-              <AreaBody readings={readings} connection={connection} />
-              <RoomScenarios area={area} />
-            </section>
-          )}
-        </div>
-      </div>
-    </li>
+    <table className="floor-details__table">
+      <caption className="visually-hidden">{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col" className="floor-details__area-col">
+            {view.areaColumn}
+          </th>
+          {METRICS.map((metric) => (
+            <th key={metric} scope="col">
+              <abbr title={mn.metrics.label[metric]}>{mn.metrics.columnLabel[metric]}</abbr>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const selected = row.id === selectedAreaId;
+          return (
+            <tr key={row.id} data-selected={selected || undefined}>
+              <th scope="row" className="floor-details__area-col">
+                {row.selectable ? (
+                  <button
+                    type="button"
+                    className="floor-details__area-button"
+                    aria-pressed={selected}
+                    title={view.selectArea(row.name)}
+                    onClick={() => selectArea(selected ? null : row.id)}
+                  >
+                    {row.name}
+                  </button>
+                ) : (
+                  <span className="floor-details__area-label">{row.name}</span>
+                )}
+              </th>
+              {METRICS.map((metric) => (
+                <ReadingCell key={metric} reading={row.readings[metric]} metric={metric} />
+              ))}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+/** Гадна цаг агаарын станц (§5.3, D100) — давхар сонгоогүй үед гадна нөхцөл (удирдлагын шийдвэрт нөлөөлдөг) */
+function OutdoorStation({ snapshot }: { snapshot: LiveSnapshot }) {
+  const config = getBuildingConfig();
+  const readings: AreaSummary['readings'] = {};
+  for (const id of config.building.outdoorSensorIds) {
+    const sensor = config.sensors[id];
+    if (sensor !== undefined) readings[sensor.metric] = snapshot.readings[id];
+  }
+  return (
+    <AreaTable
+      caption={mn.common.outdoorStation}
+      rows={[{ id: 'outdoor', name: mn.common.outdoorStation, readings, selectable: false }]}
+      selectedAreaId={null}
+    />
   );
 }
 
 export function FloorDetails() {
   const snapshot = useLiveStore((state) => state.snapshot);
   const selectedFloorId = useUiStore((state) => state.selectedFloorId);
+  const selectedAreaId = useUiStore((state) => state.selectedAreaId);
 
   const data = useMemo(() => {
     if (snapshot === null || selectedFloorId === null) return null;
@@ -193,7 +217,13 @@ export function FloorDetails() {
     const areas = summary.floor.areaIds
       .map((areaId) => selectAreaSummary(snapshot, areaId))
       .filter((area): area is AreaSummary => area !== undefined);
-    return { summary, areas };
+    const airflow = floorAirflowM3h(
+      getBuildingConfig(),
+      snapshot.devices,
+      selectedFloorId,
+      snapshot.simTime,
+    );
+    return { summary, areas, airflow };
   }, [snapshot, selectedFloorId]);
 
   const title = mn.common.regions.floorDetails;
@@ -215,40 +245,37 @@ export function FloorDetails() {
     );
   }
 
-  const { summary, areas } = data;
-  // Нээлттэй бүс (А/Б) бүтнээр, өрөө нягт мөрөөр (D89)
-  const openAreas = areas.filter(({ area }) => area.roomKind === null);
-  const rooms = areas.filter(({ area }) => area.roomKind !== null);
+  const { summary, areas, airflow } = data;
+  const floorName = `${floorLabelMn(summary.floor.level)} · ${summary.floor.name}`;
+  const selected = areas.find(({ area }) => area.id === selectedAreaId);
+  const flow = (value: number | null) => (value === null ? view.unknown : formatNumberMn(value, 0));
   return (
-    // Дохионы тоо «Идэвхтэй дохио» самбар ба давхрын товчны нэрэнд — энд давхардуулахгүй (D117)
+    // Дохионы тоо «Дохио» таб ба давхрын товчны нэрэнд — энд давхардуулахгүй (D117)
     <Panel title={title}>
       <div className="floor-details">
         <div className="floor-details__heading">
-          <h3 className="floor-details__floor">
-            {floorLabelMn(summary.floor.level)} · {summary.floor.name}
-          </h3>
+          <h3 className="floor-details__floor">{floorName}</h3>
+          {/* Давхрын ерөнхий төлөв зөвхөн энд (D121) */}
           <HealthIndicator {...summary.health} />
         </div>
-        {openAreas.map(({ area, readings, health, connection }) => (
-          <section key={area.id} className="floor-details__area" aria-label={area.name}>
-            <div className="floor-details__area-heading">
-              <h4 className="floor-details__area-name">{area.name}</h4>
-              <HealthIndicator {...health} />
-            </div>
-            <AreaBody readings={readings} connection={connection} />
-          </section>
-        ))}
-        {rooms.length > 0 && (
-          <div className="floor-details__area">
-            <h4 className="floor-details__area-name">{mn.common.rooms.heading}</h4>
-            {/* key — өөр давхар сонгоход задарсан төлөв цэвэрлэгдэнэ */}
-            <ul className="floor-details__rooms" key={summary.floor.id}>
-              {rooms.map((room) => (
-                <RoomRow key={room.area.id} summary={room} />
-              ))}
-            </ul>
-          </div>
-        )}
+        <p className="floor-details__airflow">
+          <span className="floor-details__airflow-label">{view.airflow}</span>{' '}
+          <span className="floor-details__airflow-value">
+            {view.airflowValue(flow(airflow.supply), flow(airflow.exhaust))}
+          </span>{' '}
+          <span className="floor-details__tag">{view.simulated}</span>
+        </p>
+        <AreaTable
+          caption={view.tableCaption(floorName)}
+          rows={areas.map(({ area, readings }) => ({
+            id: area.id,
+            name: area.name,
+            readings,
+            selectable: true,
+          }))}
+          selectedAreaId={selectedAreaId}
+        />
+        {selected !== undefined && <SelectedArea key={selected.area.id} summary={selected} />}
       </div>
       <RoomScenarioConfirm />
     </Panel>

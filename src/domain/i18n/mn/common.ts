@@ -18,7 +18,7 @@ export const common = {
   buildingStatus: 'Барилгын төлөв',
   activeAlertCount: (count: number) => `${count} идэвхтэй дохио`,
   floorAlertCount: (count: number) => `${count} дохио`,
-  noFloorSelected: 'Жагсаалтаас давхар сонгоно уу.',
+  noFloorSelected: '3D дээр эсвэл давхрын товчоор давхар сонгоно уу.',
   floorListHint: '↑/↓ — давхар солих, Home/End — эхний/сүүлийн давхар',
   /** Зөвхөн сонгосон давхрыг 3D-д харуулах товч (D108) */
   onlySelectedFloor: 'Зөвхөн энэ давхар',
@@ -124,11 +124,34 @@ export const common = {
     retry: 'Дахин оролдох',
   },
   /** Утасны табтай бүтэц (§8.2, D52, Phase 7b) */
-  phoneTabs: {
-    label: 'Хэсэг сонгох',
-    building: 'Барилга',
+  /** Ирмэгийн гулсах самбар (D121) — 3D гол, дэлгэрэнгүй зөвхөн гулсуулахад */
+  drawer: {
+    floors: 'Давхрууд',
+    details: 'Дэлгэрэнгүй',
+    close: (label: string) => `${label} хаах`,
+    /** Зүүн ирмэгийн товчны тэмдэг: асуудалтай давхар байгаа (хаалттай үед ч) */
+    floorsIssue: (count: number) => `${count} давхарт асуудал`,
+  },
+  /** Сонгосон давхрын нягт харагдац (D121) */
+  floorView: {
+    areaColumn: 'Бүс',
+    /** Хүснэгтийн caption (дэлгэц уншигчид) */
+    tableCaption: (floor: string) => `${floor} — бүс бүрийн мэдрэгчийн утга`,
+    selectArea: (name: string) => `${name} — 3D дээр тодруулах`,
+    airflow: 'Агаарын урсгал',
+    airflowValue: (supply: string, exhaust: string) => `оруулах ${supply} · гаргах ${exhaust} м³/ц`,
+    /** Синтетик урсгал (D120) — хэмжилт биш гэдгийг үргэлж тэмдэглэнэ */
+    simulated: 'симуляци',
+    unknown: '—',
+  },
+  /** Баруун самбарын табууд (D121) */
+  detailTabs: {
+    label: 'Дэлгэрэнгүйн хэсэг',
+    floor: 'Давхар',
+    devices: 'Төхөөрөмж',
     alerts: 'Дохио',
-    events: 'Үйл явдал',
+    history: 'Түүх',
+    sensors: 'Мэдрэгч',
     /** Ажиллаж буй дохионы тоо табын нэрийн хажууд (зөвхөн тоо > 0 үед) */
     alertsCount: (count: number) => `${count} ажиллаж буй дохио`,
   },
