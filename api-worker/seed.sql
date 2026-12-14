@@ -593,3 +593,4 @@ INSERT INTO sensors (id, building_id, area_id, code, metric, unit, location, sor
 INSERT INTO sensors (id, building_id, area_id, code, metric, unit, location, sort_order) VALUES (451, 1, NULL, 'OUT-temperature', 'temperature', '°C', 'outdoor', 450);
 INSERT INTO sensors (id, building_id, area_id, code, metric, unit, location, sort_order) VALUES (452, 1, NULL, 'OUT-humidity', 'humidity', '%RH', 'outdoor', 451);
 INSERT INTO sensors (id, building_id, area_id, code, metric, unit, location, sort_order) VALUES (453, 1, NULL, 'OUT-pm25', 'pm25', 'µg/m³', 'outdoor', 452);
+UPDATE buildings SET config_version = 1 WHERE id = 1;

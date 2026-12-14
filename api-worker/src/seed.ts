@@ -125,5 +125,7 @@ export function buildSeedSql(config: BuildingConfig, buildingId = 1): string {
     );
   });
 
+  // Мөр бүрийн INSERT хувилбарыг trigger-ээр нэмэгдүүлсэн (D118) — seed-ийн дараа анхны хувилбар 1 хэвээр
+  lines.push(`UPDATE buildings SET config_version = 1 WHERE id = ${buildingId};`);
   return `${lines.join('\n')}\n`;
 }

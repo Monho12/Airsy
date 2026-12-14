@@ -9,21 +9,39 @@ export { API_URL, BUILDING_ID, DEFAULT_API_URL } from '@/store/apiEndpoint';
 
 /**
  * Барилгын БҮТЭН тохиргоог серверээс авна (D106, D107: D1 өгөгдлийн сангаас) — frontend өөрөө барилгын өгөгдөлгүй.
- * Хэлбэр нь буруу бол throw хийнэ (буруу өгөгдлөөр симуляци эхлүүлэхгүй).
+ * Хэлбэр нь буруу бол throw хийнэ (буруу өгөгдлөөр симуляци эхлүүлэхгүй). ETag-ийг өөрчлөлт ажиглахад (D118) хадгална.
  */
 export async function fetchBuildingConfig(signal?: AbortSignal): Promise<BuildingConfig> {
-  const body = await getJson(`/api/buildings/${BUILDING_ID}/config`, signal);
-  if (!isBuildingConfig(body)) throw new Error('Серверээс ирсэн барилгын тохиргоо буруу хэлбэртэй');
-  return body;
-}
-
-async function getJson(path: string, signal?: AbortSignal): Promise<unknown> {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await fetch(`${API_URL}/api/buildings/${BUILDING_ID}/config`, {
     signal,
     headers: { Accept: 'application/json' },
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.json();
+  const body: unknown = await response.json();
+  if (!isBuildingConfig(body)) throw new Error('Серверээс ирсэн барилгын тохиргоо буруу хэлбэртэй');
+  lastConfigEtag = response.headers.get('ETag');
+  return body;
+}
+
+/** Сүүлд ачаалсан тохиргооны ETag (D111) — сервер өгөөгүй бол null */
+let lastConfigEtag: string | null = null;
+
+/**
+ * Тохиргоо сүүлд ачаалснаас хойш өөрчлөгдсөн эсэх (D118). `If-None-Match`-тай, браузерын HTTP cache-гүй (`no-store`) —
+ * 304 бол ижил. ETag мэдэгдэхгүй бол өөрчлөгдөөгүй гэж үзнэ (шалгах боломжгүй).
+ */
+export async function hasBuildingConfigChanged(signal?: AbortSignal): Promise<boolean> {
+  if (lastConfigEtag === null) return false;
+  const response = await fetch(`${API_URL}/api/buildings/${BUILDING_ID}/config`, {
+    signal,
+    cache: 'no-store',
+    headers: { Accept: 'application/json', 'If-None-Match': lastConfigEtag },
+  });
+  if (response.status === 304) return false;
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  // Биеийг уншихгүй — дахин ачаалах нь `fetchBuildingConfig`-оор (шалгалттай) хийгдэнэ
+  await response.body?.cancel();
+  return response.headers.get('ETag') !== lastConfigEtag;
 }
 
 /** Хамгийн бага шалгалт: гол хэсгүүд байгаа эсэх (бүрэн schema шалгалт — §15.3-ын ирээдүй) */
