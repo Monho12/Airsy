@@ -9,7 +9,11 @@ import { App } from '@/app/App';
 import { StartupScreen } from '@/app/StartupScreen';
 import type { BuildingConfig } from '@/domain/config/building';
 import { LocalSimulationRuntime } from '@/domain/runtime/LocalSimulationRuntime';
-import { fetchBuildingConfig, hasBuildingConfigChanged } from '@/features/server-status';
+import {
+  fetchBuildingConfig,
+  hasBuildingConfigChanged,
+  loadedConfigVersion,
+} from '@/features/server-status';
 import { connectRuntime } from '@/store/adapter';
 import { API_URL, BUILDING_ID } from '@/store/apiEndpoint';
 import { setBuildingConfig } from '@/store/buildingConfig';
@@ -20,6 +24,7 @@ import { registerRuntime } from '@/store/runtime';
 import { useLiveStore } from '@/store/liveStore';
 import { createSyncedRuntime, type SyncedRuntime } from '@/store/syncedRuntime';
 import { TelemetryRecorder } from '@/store/telemetry';
+import { carryOverTransport } from '@/store/transportCarryOver';
 import { useUiStore } from '@/store/uiStore';
 
 import '@/styles/globals.css';
@@ -51,9 +56,15 @@ const realtime = new RealtimeClient({
 /**
  * Тохиргоогоор симуляцийг (дахин) эхлүүлж App-ыг зурна. Дахин ачаалахад (мэдрэгчийн editor, D109) хуучин runtime-ийг
  * зогсооно. App-ыг бүхэлд нь дахин mount ХИЙХГҮЙ (D119): 3D canvas, камер, нээлттэй самбар хэвээр — зөвхөн
- * тохиргооноос хамаарах хэсгүүд `useConfigGeneration`-ээр шинэчлэгдэнэ. Симуляцийн түүх шинээр эхэлнэ.
+ * тохиргооноос хамаарах хэсгүүд `useConfigGeneration`-ээр шинэчлэгдэнэ. Симуляцийн түүх шинээр эхэлнэ; тоглуулах
+ * төлөв ба хурд хадгалагдана (D123).
  */
 function startBuilding(config: BuildingConfig): void {
+  // Ачаалсан хувилбарыг шууд холболтод мэдэгдэнэ — дахин холбогдоход ижил хувилбарыг дахин ачаалахгүй (D123)
+  const version = loadedConfigVersion();
+  if (version !== null) realtime.noteConfigVersion(version);
+  // Тоглуулах/түр зогсоох ба хурд нь хэрэглэгчийн сонголт — шинэ runtime-д шилжинэ (D123)
+  const transport = runtime === null ? null : runtime.getSnapshot().simulation;
   runtime?.stop();
   disconnect?.();
   // Тохиргоог store-д тавьсны ДАРАА л runtime ба UI (тэд `getBuildingConfig()`-оор уншина)
@@ -72,6 +83,7 @@ function startBuilding(config: BuildingConfig): void {
   registerRuntime(synced);
   disconnect = connectRuntime(runtime);
   runtime.start();
+  void carryOverTransport(transport, runtime);
 
   // Анх удаа л шинээр зурна; дараагийн удаа ижил мод — React юуг ч дахин mount хийхгүй
   root.render(

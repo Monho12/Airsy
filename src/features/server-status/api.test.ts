@@ -2,7 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { buildingConfig } from '@/test/domain/building';
 
-import { fetchBuildingConfig, hasBuildingConfigChanged } from './api';
+import {
+  configVersionFromEtag,
+  fetchBuildingConfig,
+  hasBuildingConfigChanged,
+  loadedConfigVersion,
+} from './api';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -40,5 +45,21 @@ describe('тохиргооны өөрчлөлтийн шалгалт (D118)', ()
     );
     await fetchBuildingConfig();
     await expect(hasBuildingConfigChanged()).rejects.toThrow('HTTP 500');
+  });
+});
+
+describe('тохиргооны хувилбар ETag-аас (D123)', () => {
+  it('серверийн ETag-ийн хувилбарыг уншина; танихгүй хэлбэр бол null', async () => {
+    expect(configVersionFromEtag('"cfg-1-12"')).toBe(12);
+    expect(configVersionFromEtag('W/"cfg-2-3"')).toBe(3);
+    expect(configVersionFromEtag('"abc"')).toBeNull();
+    expect(configVersionFromEtag(null)).toBeNull();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockResolvedValueOnce(respond(200, '"cfg-1-7"', buildingConfig)),
+    );
+    await fetchBuildingConfig();
+    expect(loadedConfigVersion()).toBe(7);
   });
 });

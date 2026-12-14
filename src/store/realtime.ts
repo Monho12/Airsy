@@ -92,6 +92,15 @@ export class RealtimeClient {
     useRealtimeStore.setState(initialRealtimeState);
   }
 
+  /**
+   * Энэ клиент тохиргоог өөрөө ачаалсан (editor-ын өөрийн өөрчлөлт, ETag-ийн ажиглагч, D118). Сервер editor-т
+   * `config-changed` илгээдэггүй тул хувилбарыг энд мэдэхгүй бол дараагийн дахин холболтын `hello` хуучин хувилбартай
+   * харьцуулж, аль хэдийн ачаалсан тохиргоог дахин ачаалж симуляцийг дэмий эхлүүлдэг байв (D123).
+   */
+  noteConfigVersion(version: number): void {
+    if (this.knownVersion === null || version > this.knownVersion) this.knownVersion = version;
+  }
+
   /** Өөрийн командыг бусад руу; холболтгүй бол хаягдана (симуляци клиент бүрт тусдаа үргэлжилнэ) */
   sendControl(command: SharedCommand): void {
     if (this.socket === null || this.socket.readyState !== OPEN) return;

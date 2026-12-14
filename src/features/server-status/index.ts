@@ -1,1 +1,1 @@
-export { fetchBuildingConfig, hasBuildingConfigChanged } from './api';
+export { fetchBuildingConfig, hasBuildingConfigChanged, loadedConfigVersion } from './api';
