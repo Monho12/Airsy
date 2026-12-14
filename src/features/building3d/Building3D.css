@@ -13,41 +13,125 @@
 }
 
 /*
- * Мэдрэгчийн зангилааны шошго (§8.6, Drei `Html`). surface-2 дэвсгэр — бичвэр ба төлөвийн өнгө §8.3-ын матрицад
- * шалгагдсан хослол. Хөдөлгөөнгүй; canvas-ийн удирдлагад саад болохгүй (pointer-events: none).
+ * Мэдрэгчийн hover/сонголтын карт (D122, Drei `Html`). Тайван: surface-1 дэвсгэр, нимгэн хүрээ, маш зөөлөн сүүдэр;
+ * зөвхөн 5 утга. Хэвийн утга бүдэг саарал, хэвийн бус нь зөөлөрсөн төлөвийн өнгөөр (§8.3 матриц). Гарч ирэхдээ
+ * 160 ms-д бүдэг → тод, 4 px дээшилнэ; хөдөлгөөн багасгах үед шууд. Canvas-ийн удирдлагад саад болохгүй.
  */
-.sensor-label {
+.sensor-card {
+  --sensor-card-status: var(--color-status-offline);
+
   display: grid;
-  gap: var(--space-1);
-  width: max-content;
-  max-width: 280px;
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-accent);
+  gap: var(--space-2);
+  width: 184px;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  background: color-mix(in srgb, var(--color-surface-1) 94%, transparent);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-2);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
   color: var(--color-text-primary);
   font-size: var(--font-size-12);
+  line-height: 1.35;
   pointer-events: none;
+  user-select: none;
+  animation: sensor-card-in var(--motion-base) cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.sensor-label__title {
+.sensor-card[data-status='normal'] {
+  --sensor-card-status: var(--color-status-normal);
+}
+.sensor-card[data-status='warning'] {
+  --sensor-card-status: var(--color-status-warning);
+}
+.sensor-card[data-status='critical'] {
+  --sensor-card-status: var(--color-status-critical);
+}
+
+@keyframes sensor-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sensor-card__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sensor-card__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sensor-card-status);
+}
+
+.sensor-card__title {
+  overflow: hidden;
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.sensor-label__metrics {
+.sensor-card__floor {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-11);
+  font-variant-numeric: tabular-nums;
+}
+
+.sensor-card__metrics {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-1) var(--space-3);
+  gap: 2px;
+  margin: 0;
 }
 
-/*
- * Нягт шошго: зөвхөн энэ шошгон доторх утгын хэмжээ 16 → 14 px (§8.4-ийн шатлалд). 2D самбарын `MetricValue`
- * өөрчлөгдөхгүй; бүх 5 утга, «Өгөгдөлгүй»/«Буруу утга», сүүлийн утга ба хугацаа, холболт хэвээр.
- */
-.sensor-label .ui-metric__value {
-  font-size: var(--font-size-14);
+.sensor-card__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sensor-card__row dt {
+  color: var(--color-text-muted);
+}
+
+.sensor-card__row dd {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sensor-card__row[data-status='warning'] dd {
+  color: var(--color-status-warning);
+  font-weight: var(--font-weight-medium);
+}
+
+.sensor-card__row[data-status='critical'] dd {
+  color: var(--color-status-critical);
+  font-weight: var(--font-weight-medium);
+}
+
+.sensor-card__row[data-status='offline'] dd,
+.sensor-card__row[data-status='invalid'] dd {
+  color: var(--color-status-offline);
+}
+
+.sensor-card__note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-11);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sensor-card {
+    animation: none;
+  }
 }
 
 /*
@@ -115,8 +199,8 @@
 }
 
 /*
- * Сонгосон өрөөний шошгон доторх сценарийн товч (С7, D99). Шошго өөрөө pointer-events: none хэвээр — зөвхөн
- * товчны хэсэг дарагдана. Хүрээ ба гарчиг surface-2 дээр text-secondary (7.55:1, §8.3).
+ * Сонгосон өрөөний картан доторх сценарийн товч (С7, D99). Карт өөрөө pointer-events: none хэвээр — зөвхөн
+ * товчны хэсэг дарагдана.
  */
 .sensor-label__actions {
   display: flex;
@@ -129,16 +213,14 @@
 
 .sensor-label__actions-heading {
   flex-basis: 100%;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   font-size: var(--font-size-11);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .sensor-label__actions .ui-button {
-  font-size: var(--font-size-12);
-  padding: var(--space-1) var(--space-2);
+  min-height: 0;
+  padding: 2px var(--space-2);
+  font-size: var(--font-size-11);
 }
 
 .sensor-label__actions .ui-button[aria-pressed='true'] {

@@ -192,7 +192,7 @@
   background: transparent;
 }
 
-/* Ноцтой үйлдлийн товч (эхнээс нь, яаралтай сценари): дүүргэлт critical-fill + on-fill бичвэр (5.10:1, §8.3) */
+/* Ноцтой үйлдлийн товч (эхнээс нь, яаралтай сценари): дүүргэлт critical-fill + on-fill бичвэр (5.23:1, §8.3) */
 .ui-button--danger {
   border-color: var(--color-status-critical-fill);
   background: var(--color-status-critical-fill);
