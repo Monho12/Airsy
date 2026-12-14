@@ -6,7 +6,7 @@
   "vars": {
     // CORS: энэ origin-уудаас ирсэн хүсэлтэд л хариуг браузер уншихыг зөвшөөрнө (таслалаар).
     // Deploy хийсний дараа frontend-ийн production хаягийг энд нэмнэ.
-    "FRONTEND_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173",
+    "FRONTEND_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173,https://airsy.pages.dev"
   },
   // Барилгын өгөгдлийн сан (D107). `npx wrangler d1 create aeris-db` хийгээд гарсан database_id-г энд тавина.
   // Локал (`--local`) ажиллахад id хамаагүй — wrangler өөрийн SQLite файлыг .wrangler/ дотор үүсгэнэ.
