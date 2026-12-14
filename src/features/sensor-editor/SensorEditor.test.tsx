@@ -103,6 +103,27 @@ describe('SensorEditor (D109)', () => {
     expect(await screen.findByText(t.saved)).toBeInTheDocument();
   });
 
+  it('өөр өрөө сонгох эсвэл сонголтыг цуцлахад байрлуулах горим дуусна (D123)', async () => {
+    const user = await openEditor();
+    act(() => useUiStore.getState().selectArea('F07-A'));
+    const co2Row = screen.getByText(mn.metrics.shortLabel.co2).closest('li')!;
+    await user.click(within(co2Row).getByRole('button', { name: t.move }));
+    expect(screen.getByRole('status')).toHaveTextContent(t.placingHint(mn.metrics.shortLabel.co2));
+
+    act(() => useUiStore.getState().selectArea('F07-B'));
+    expect(useSensorEditorStore.getState().placement).toBeNull();
+    expect(screen.queryByRole('button', { name: t.cancel })).toBeNull();
+
+    await user.click(
+      within(screen.getByText(mn.metrics.shortLabel.co2).closest('li')!).getByRole('button', {
+        name: t.move,
+      }),
+    );
+    expect(useSensorEditorStore.getState().placement).toMatchObject({ areaId: 'F07-B' });
+    act(() => useUiStore.getState().selectArea(null));
+    expect(useSensorEditorStore.getState().placement).toBeNull();
+  });
+
   it('Устгах нь баталгаажуулалтын дараа л DELETE илгээнэ', async () => {
     const user = await openEditor();
     act(() => useUiStore.getState().selectArea('F07-A'));

@@ -58,6 +58,17 @@ describe('SideDrawer (D121)', () => {
     expect(handle()).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('бариул дээрээс хулганаар гулсуулж нээхэд дараах click хаахгүй (D123)', () => {
+    render(<Harness side="left" />);
+    swipe(handle(), 10, 120);
+    // Браузер pointerup-ийн дараа ижил товч дээр click үүсгэнэ
+    fireEvent.click(handle());
+    expect(handle()).toHaveAttribute('aria-expanded', 'true');
+    // Дараагийн жинхэнэ click хэвийн ажиллана
+    fireEvent.click(handle());
+    expect(handle()).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('зүүн самбар буруу чиглэлд шудрахад нээгдэхгүй', () => {
     const { container } = render(<Harness side="left" />);
     swipe(container.querySelector('.side-drawer__edge')!, 50, 0);
