@@ -2,6 +2,11 @@
 // хүний ачаалал, нэмэлт дулаан, VOC/PM эх үүсвэр, гадна нөхцөл. Цэвэр функцууд — ижил оролт → ижил гаралт.
 // Хугацаа нь симуляцийн цаг; оролт бүр «налуу» (ramp) — эхлэх, дуусах хугацааны хооронд шугамаар шилжинэ.
 import type { BuildingConfig } from '@/domain/config/building';
+import {
+  occupancyScheduleFactor,
+  scheduleOfArea,
+  type ScheduleId,
+} from '@/domain/config/spaceProfiles';
 import type { OutdoorEnvironment, ScenarioSources } from '@/domain/simulation/environment';
 import type { Area, AreaId, FloorId, ScenarioAction, SimTimeMs } from '@/domain/types';
 
@@ -34,6 +39,37 @@ const retarget = (ramp: Ramp, to: number, now: SimTimeMs, rampMs = 0): Ramp => (
   endAt: now + rampMs,
 });
 
+/**
+ * Бүсийн ачааллын налуу (D125). `schedule` байвал `to` нь суурь ачаалал бөгөөд өдрийн хуваариар үржинэ (өглөө
+ * ирэх, үдийн завсарлага, орой явах); сценари тодорхой хувь (`setOccupancy`) тавибал `null` — хуваарь дагахгүй.
+ */
+export interface OccupancyRamp extends Ramp {
+  schedule: ScheduleId | null;
+}
+
+/** Энэ агшны ачааллын хувь (0–1) — хуваарьтай бол `from` → `to × коэффициент` руу тасралтгүй шилжинэ */
+export function occupancyFraction(ramp: OccupancyRamp, now: SimTimeMs): number {
+  if (ramp.schedule === null) return rampValue(ramp, now);
+  const target = Math.min(1, ramp.to * occupancyScheduleFactor(ramp.schedule, now));
+  if (now >= ramp.endAt) return target;
+  if (now <= ramp.startAt) return ramp.from;
+  return ramp.from + ((target - ramp.from) * (now - ramp.startAt)) / (ramp.endAt - ramp.startAt);
+}
+
+const retargetOccupancy = (
+  ramp: OccupancyRamp,
+  to: number,
+  schedule: ScheduleId | null,
+  now: SimTimeMs,
+  rampMs = 0,
+): OccupancyRamp => ({
+  from: occupancyFraction(ramp, now),
+  to,
+  startAt: now,
+  endAt: now + rampMs,
+  schedule,
+});
+
 /** Бүсийн түр эх үүсвэр (`pulseSource`): VOC, PM2.5, чийг (% RH/с), дулаан (°C/с; өрөөний сценари, D93) */
 export interface Pulse {
   areaIds: AreaId[];
@@ -48,7 +84,7 @@ const OUTDOOR_FIELDS: readonly OutdoorField[] = ['temperature', 'humidity', 'pm2
 
 export interface ScenarioInputs {
   /** Бүс бүрийн ачааллын хувь (0–1) */
-  occupancy: Record<AreaId, Ramp>;
+  occupancy: Record<AreaId, OccupancyRamp>;
   /** Давхар бүрийн НЭМЭЛТ дулааны ачаалал, °C/с (суурь `heatGain₀` дээр) */
   heatGain: Record<FloorId, Ramp>;
   outdoor: Record<OutdoorField, Ramp>;
@@ -61,9 +97,12 @@ export function createBaselineInputs(
   outdoor: OutdoorEnvironment,
   now: SimTimeMs,
 ): ScenarioInputs {
-  const occupancy: Record<AreaId, Ramp> = {};
+  const occupancy: Record<AreaId, OccupancyRamp> = {};
   for (const area of Object.values(config.areas)) {
-    occupancy[area.id] = constantRamp(area.baselineOccupancy, now);
+    occupancy[area.id] = {
+      ...constantRamp(area.baselineOccupancy, now),
+      schedule: scheduleOfArea(config, area),
+    };
   }
   const heatGain: Record<FloorId, Ramp> = {};
   for (const floorId of config.building.floorIds) heatGain[floorId] = constantRamp(0, now);
@@ -106,7 +145,19 @@ export function applyInputAction(
       const occupancy = { ...inputs.occupancy };
       for (const id of ids) {
         const ramp = occupancy[id];
-        if (ramp !== undefined) occupancy[id] = retarget(ramp, action.fraction, now, action.rampMs);
+        const area = config.areas[id];
+        if (ramp === undefined || area === undefined) continue;
+        // 'baseline' — суурь ачаалал руу буцаж, дахин өдрийн хуваарь дагана (D125)
+        occupancy[id] =
+          action.fraction === 'baseline'
+            ? retargetOccupancy(
+                ramp,
+                area.baselineOccupancy,
+                scheduleOfArea(config, area),
+                now,
+                action.rampMs,
+              )
+            : retargetOccupancy(ramp, action.fraction, null, now, action.rampMs);
       }
       return { ...inputs, occupancy };
     }
@@ -144,9 +195,16 @@ export function applyInputAction(
     }
     case 'restoreBaselineInputs': {
       // Бүх оролт `rampMs`-д суурь руу; идэвхтэй импульс тэр даруй зогсоно
-      const occupancy: Record<AreaId, Ramp> = {};
+      const occupancy: Record<AreaId, OccupancyRamp> = {};
       for (const [id, ramp] of Object.entries(inputs.occupancy)) {
-        occupancy[id] = retarget(ramp, config.areas[id]!.baselineOccupancy, now, action.rampMs);
+        const area = config.areas[id]!;
+        occupancy[id] = retargetOccupancy(
+          ramp,
+          area.baselineOccupancy,
+          scheduleOfArea(config, area),
+          now,
+          action.rampMs,
+        );
       }
       const heatGain: Record<FloorId, Ramp> = {};
       for (const [id, ramp] of Object.entries(inputs.heatGain)) {
@@ -179,7 +237,7 @@ export function outdoorAt(inputs: ScenarioInputs, co2: number, now: SimTimeMs): 
 
 /** Энэ агшны бүсийн хүний тоо */
 export const occupantsAt = (inputs: ScenarioInputs, area: Area, now: SimTimeMs) =>
-  area.occupancyCapacity * rampValue(inputs.occupancy[area.id]!, now);
+  area.occupancyCapacity * occupancyFraction(inputs.occupancy[area.id]!, now);
 
 /** Энэ агшны бүсийн нэмэлт эх үүсвэр. Импульс `[startAt, endAt)` хугацаанд идэвхтэй. */
 export function sourcesAt(inputs: ScenarioInputs, area: Area, now: SimTimeMs): ScenarioSources {

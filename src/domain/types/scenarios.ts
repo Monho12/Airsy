@@ -4,7 +4,13 @@ import type { SystemEventType } from './events';
 import type { AnyScenarioId, AreaId, FloorId, SensorId } from './ids';
 
 export type ScenarioAction =
-  | { type: 'setOccupancy'; areaIds: AreaId[] | 'all'; fraction: number; rampMs?: number }
+  | {
+      type: 'setOccupancy';
+      areaIds: AreaId[] | 'all';
+      /** 0–1, эсвэл `'baseline'` — суурь ачаалал руу буцаж өдрийн хуваарь дагана (D125) */
+      fraction: number | 'baseline';
+      rampMs?: number;
+    }
   | { type: 'setHeatGain'; floorIds: FloorId[]; value: number; rampMs?: number }
   | {
       type: 'pulseSource';

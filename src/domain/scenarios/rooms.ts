@@ -84,7 +84,7 @@ export function createRoomScenario(
             action: {
               type: 'setOccupancy',
               areaIds: ids,
-              fraction: area.baselineOccupancy,
+              fraction: 'baseline',
               rampMs: 10_000,
             },
           },
