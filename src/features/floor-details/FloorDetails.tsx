@@ -6,7 +6,7 @@
 import { useMemo } from 'react';
 
 import { EmptyState, HealthIndicator, Panel, Skeleton } from '@/components/ui';
-import { floorAirflowM3h } from '@/domain/config/airflow';
+import { areaAirflowM3h, floorAirflowM3h, type AreaAirflow } from '@/domain/config/airflow';
 import { METRICS } from '@/domain/config/building';
 import { metricSpecs } from '@/domain/config/thresholds';
 import {
@@ -105,8 +105,24 @@ function ReadingCell({
   );
 }
 
-/** Сонгосон бүсийн тайлбар: хэмжилтийн хугацаа, холболт, хэвийн бус утгын шалтгаан, өрөөний сценари */
-function SelectedArea({ summary }: { summary: AreaSummary }) {
+/** Сонгосон өрөөнд ногдох синтетик урсгал (D125) — үргэлж «симуляци» гэж тэмдэглэнэ */
+function AreaAirflowLine({ airflow }: { airflow: AreaAirflow }) {
+  const m3h = formatNumberMn(airflow.m3h, 0);
+  return (
+    <p className="floor-details__airflow">
+      <span className="floor-details__airflow-label">{view.airflow}</span>{' '}
+      <span className="floor-details__airflow-value">
+        {airflow.kind === 'supply'
+          ? view.areaAirflowSupply(m3h, formatNumberMn(airflow.airChangesPerHour, 1))
+          : view.areaAirflowExhaust(m3h)}
+      </span>{' '}
+      <span className="floor-details__tag">{view.simulated}</span>
+    </p>
+  );
+}
+
+/** Сонгосон бүсийн тайлбар: хэмжилтийн хугацаа, холболт, урсгал, хэвийн бус утгын шалтгаан, өрөөний сценари */
+function SelectedArea({ summary, airflow }: { summary: AreaSummary; airflow: AreaAirflow | null }) {
   const notes = METRICS.map((metric) => summary.readings[metric])
     .filter(
       (reading): reading is SensorReading =>
@@ -119,6 +135,7 @@ function SelectedArea({ summary }: { summary: AreaSummary }) {
         <h4 className="floor-details__selected-name">{summary.area.name}</h4>
         <AreaMeasurementMeta connection={summary.connection} />
       </div>
+      {airflow !== null && <AreaAirflowLine airflow={airflow} />}
       {notes.length > 0 && (
         <ul className="floor-details__notes">
           {notes.map((note) => (
@@ -275,7 +292,18 @@ export function FloorDetails() {
           }))}
           selectedAreaId={selectedAreaId}
         />
-        {selected !== undefined && <SelectedArea key={selected.area.id} summary={selected} />}
+        {selected !== undefined && (
+          <SelectedArea
+            key={selected.area.id}
+            summary={selected}
+            airflow={areaAirflowM3h(
+              getBuildingConfig(),
+              snapshot.devices,
+              selected.area.id,
+              snapshot.simTime,
+            )}
+          />
+        )}
       </div>
       <RoomScenarioConfirm />
     </Panel>

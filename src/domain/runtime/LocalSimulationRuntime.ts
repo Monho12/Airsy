@@ -50,6 +50,7 @@ import {
 import {
   baselineOutdoor,
   calibrateArea,
+  scaleRates,
   stepAreaEnvironment,
   ventilationRates,
   type AreaCalibration,
@@ -66,6 +67,7 @@ import {
   type FloorAggregates,
   type FloorSensorIndex,
 } from '@/domain/simulation/floorAggregates';
+import { dilutionScaleOf, withRealisticBaselines } from '@/domain/simulation/profiles';
 import { createRng, type Rng } from '@/domain/simulation/rng';
 import {
   disconnectedReading,
@@ -156,6 +158,8 @@ export class LocalSimulationRuntime implements AerisRuntime {
   private readonly ventilationAreaSensors: AreaSensorIndex;
   private readonly monitorAreaSensors: AreaSensorIndex;
   private readonly calibrations = new Map<AreaId, AreaCalibration>();
+  /** Бүсийн агаар солилтын коэффициент (D125) */
+  private readonly dilutionScales = new Map<AreaId, number>();
   /** Сценарийн оролт (§5.8, §7.1) — энэ алхмын гадна нөхцөл ба ачаалал эндээс */
   private inputs: ScenarioInputs;
   private outdoor: OutdoorEnvironment = baselineOutdoor;
@@ -190,7 +194,12 @@ export class LocalSimulationRuntime implements AerisRuntime {
   private alertsView: LiveSnapshot['alerts'] = { active: [], recentResolved: [] };
   private simulationView: LiveSnapshot['simulation'];
 
-  constructor({ config, seed = simulationConfig.defaultSeed }: LocalSimulationRuntimeOptions) {
+  constructor({
+    config: buildingConfig,
+    seed = simulationConfig.defaultSeed,
+  }: LocalSimulationRuntimeOptions) {
+    // Бүс бүрийн бодит мэт суурь утга (D125) — backend-ийн өгөгдөл өөрчлөгдөхгүй, зөвхөн симуляцид
+    const config = withRealisticBaselines(buildingConfig);
     this.config = config;
     this.seed = seed;
     this.rng = createRng(seed);
@@ -199,7 +208,9 @@ export class LocalSimulationRuntime implements AerisRuntime {
     this.monitorAreaSensors = indexAreaSensors(config, 'monitorOnly');
 
     for (const area of Object.values(config.areas)) {
-      this.calibrations.set(area.id, calibrateArea(area));
+      const dilutionScale = dilutionScaleOf(config, area);
+      this.dilutionScales.set(area.id, dilutionScale);
+      this.calibrations.set(area.id, calibrateArea(area, undefined, undefined, dilutionScale));
       this.environment.set(area.id, { ...area.baseline });
     }
     this.inputs = createBaselineInputs(config, baselineOutdoor, this.simTime);
@@ -309,7 +320,10 @@ export class LocalSimulationRuntime implements AerisRuntime {
         stepAreaEnvironment({
           state: this.environment.get(area.id)!,
           calibration: this.calibrations.get(area.id)!,
-          rates: ventilationRates(this.floorDeviceStates(area.floorId)),
+          rates: scaleRates(
+            ventilationRates(this.floorDeviceStates(area.floorId)),
+            this.dilutionScales.get(area.id) ?? 1,
+          ),
           occupants: occupantsAt(this.inputs, area, this.simTime),
           volumeM3: area.volumeM3,
           outdoor: this.outdoor,

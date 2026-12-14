@@ -69,6 +69,19 @@ export function ventilationRates(
   };
 }
 
+/**
+ * Бүсийн агаар солилтын коэффициентоор хурдыг үржүүлнэ (D125): ижил сэнсний түвшинд хурлын өрөө (8 удаа/ц) оффисоос
+ * (6 удаа/ц) хурдан, агуулах (2 удаа/ц) удаан сэргэнэ. Тэнцвэр тохируулгаар хэвээр (D68) — зөвхөн хариу хугацаа.
+ */
+export function scaleRates(rates: VentilationRates, scale: number): VentilationRates {
+  if (scale === 1) return rates;
+  return {
+    outdoorAir: rates.outdoorAir * scale,
+    exhaust: rates.exhaust * scale,
+    filtration: rates.filtration * scale,
+  };
+}
+
 /** Суурь ачааллын хүний тоо (§5.8: occupancyCapacity × baselineOccupancy) */
 export const baselineOccupants = (area: Area) => area.occupancyCapacity * area.baselineOccupancy;
 
@@ -80,8 +93,10 @@ export function calibrateArea(
   area: Area,
   model: SimulationModel = simulationModel,
   outdoor: OutdoorEnvironment = baselineOutdoor,
+  /** Бүсийн шингэлэлтийн коэффициент (`scaleRates`); алхамд ч ижлийг хэрэглэнэ */
+  dilutionScale = 1,
 ): AreaCalibration {
-  const rates = ventilationRates(baselineDeviceStates, model);
+  const rates = scaleRates(ventilationRates(baselineDeviceStates, model), dilutionScale);
   const occupants = baselineOccupants(area);
   const base = area.baseline;
   if (occupants <= 0 && base.co2 !== outdoor.co2) {

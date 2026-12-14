@@ -7,6 +7,7 @@ import { baselineDeviceStates } from '@/domain/config/control';
 import { bufferLimits, sensorNoiseAmplitude, simulationConfig } from '@/domain/config/simulation';
 import { timingThresholds } from '@/domain/config/thresholds';
 import { mn } from '@/domain/i18n/mn';
+import { realisticBaseline } from '@/domain/simulation/profiles';
 import type { LiveSnapshot, MetricType } from '@/domain/types';
 
 import { LocalSimulationRuntime } from './LocalSimulationRuntime';
@@ -655,5 +656,21 @@ describe('мэдрэгчийн editor-ын тохиргоо (D109)', () => {
     expect(readings['F07-A-co2']).toBeUndefined();
     expect(readings['F07-A-pm25']).toBeDefined();
     expect(readings['F07-B-co2']).toBeDefined();
+  });
+});
+
+describe('бодит мэт ялгаа (D125)', () => {
+  it('эхлэх утга нь бүс бүрийн бодит мэт суурь (давхар бүр өөр), шуугианы хүрээнд', () => {
+    const runtime = new LocalSimulationRuntime({ config: buildingConfig });
+    const { readings } = runtime.getSnapshot();
+    for (const areaId of ['F01-A', 'F02-A', 'F05-A', 'F07-A', 'F11-A', 'F12-B']) {
+      const expected = realisticBaseline(buildingConfig, buildingConfig.areas[areaId]!);
+      for (const metric of ['co2', 'temperature'] as const) {
+        const value = readings[`${areaId}-${metric}`]!.value!;
+        expect(Math.abs(value - expected[metric])).toBeLessThanOrEqual(
+          sensorNoiseAmplitude[metric] + 1e-9,
+        );
+      }
+    }
   });
 });

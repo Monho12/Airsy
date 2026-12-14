@@ -145,6 +145,11 @@ export const common = {
     selectArea: (name: string) => `${name} — 3D дээр тодруулах`,
     airflow: 'Агаарын урсгал',
     airflowValue: (supply: string, exhaust: string) => `оруулах ${supply} · гаргах ${exhaust} м³/ц`,
+    /** Сонгосон өрөөнд ногдох урсгал ба агаар солилт (D125) */
+    areaAirflowSupply: (m3h: string, airChanges: string) =>
+      `оруулах ${m3h} м³/ц · ${airChanges} удаа/ц`,
+    /** Ариун цэврийн өрөө, гал тогоо — давхрын сэнснээс үл хамаарах тусдаа сэнс (D125) */
+    areaAirflowExhaust: (m3h: string) => `тусдаа гаргах сэнс ${m3h} м³/ц`,
     /** Синтетик урсгал (D120) — хэмжилт биш гэдгийг үргэлж тэмдэглэнэ */
     simulated: 'симуляци',
     unknown: '—',

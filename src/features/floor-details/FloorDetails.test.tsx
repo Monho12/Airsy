@@ -72,9 +72,23 @@ describe('FloorDetails — нягт харагдац (D121)', () => {
 
   it('синтетик агаарын урсгал м³/ц-ээр, «симуляци» гэж тэмдэглэгдэнэ (D120)', () => {
     renderFloor('F07');
-    const line = screen.getByText(mn.common.floorView.airflow).closest('p')!;
+    const line = screen.getAllByText(mn.common.floorView.airflow)[0]!.closest('p')!;
     expect(line).toHaveTextContent(/оруулах \d[\d,\s ]* · гаргах \d[\d,\s ]* м³\/ц/);
     expect(within(line).getByText(mn.common.floorView.simulated)).toBeInTheDocument();
+  });
+
+  it('сонгосон өрөөнд ногдох урсгал (D125): хурлын өрөө солилттой, гал тогоо тусдаа сэнстэй, агуулахад мөргүй', () => {
+    renderFloor('F07');
+    const lineIn = (areaId: string) => {
+      act(() => useUiStore.getState().selectArea(areaId));
+      const region = screen.getByRole('region', { name: buildingConfig.areas[areaId]!.name });
+      return within(region).queryByText(mn.common.floorView.airflow)?.closest('p') ?? null;
+    };
+    const meeting = lineIn('F07-C')!;
+    expect(meeting).toHaveTextContent(/оруулах \d[\d,\s ]* м³\/ц · \d+([.,]\d)? удаа\/ц/);
+    expect(within(meeting).getByText(mn.common.floorView.simulated)).toBeInTheDocument();
+    expect(lineIn('F07-H')).toHaveTextContent(/тусдаа гаргах сэнс \d[\d,\s ]* м³\/ц/);
+    expect(lineIn('F07-F')).toBeNull();
   });
 
   it('холболтгүй мэдрэгчийн нүд «—» ба дэлгэц уншигчид «Өгөгдөлгүй», хэзээ ч 0 биш (FR-M5)', () => {
