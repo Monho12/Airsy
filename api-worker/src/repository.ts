@@ -63,6 +63,9 @@ interface SensorRow {
   metric: MetricType;
   unit: MetricUnit;
   location: Sensor['location'];
+  position_x: number | null;
+  position_y: number | null;
+  position_z: number | null;
 }
 
 interface DeviceRow {
@@ -156,7 +159,8 @@ export async function loadBuildingConfig(
       .bind(buildingId),
     db
       .prepare(
-        `SELECT s.id, s.code, s.metric, s.unit, s.location, a.code AS area_code, f.code AS floor_code
+        `SELECT s.id, s.code, s.metric, s.unit, s.location, s.position_x, s.position_y, s.position_z,
+                a.code AS area_code, f.code AS floor_code
            FROM sensors s
            LEFT JOIN areas a ON a.id = s.area_id
            LEFT JOIN floors f ON f.id = a.floor_id
@@ -244,7 +248,7 @@ function assembleBuildingConfig(
   const sensors: BuildingConfig['sensors'] = {};
   const outdoorSensorIds: string[] = [];
   for (const row of sensorRows) {
-    sensors[row.code] = {
+    const sensor: Sensor = {
       id: row.code,
       floorId: row.floor_code,
       areaId: row.area_code,
@@ -252,6 +256,11 @@ function assembleBuildingConfig(
       unit: row.unit,
       location: row.location,
     };
+    // Байрлуулаагүй (NULL) мэдрэгчид талбар огт байхгүй — seed-ийн тохиргоо buildingData-тай JSON-оор тэнцүү хэвээр
+    if (row.position_x !== null && row.position_y !== null && row.position_z !== null) {
+      sensor.position = { x: row.position_x, y: row.position_y, z: row.position_z };
+    }
+    sensors[row.code] = sensor;
     if (row.location === 'outdoor') outdoorSensorIds.push(row.code);
   }
 

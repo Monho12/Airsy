@@ -19,7 +19,7 @@ const TABS: readonly { key: PhoneTab; regions: readonly RegionKey[] }[] = [
   { key: 'building', regions: ['building3d', 'floorList', 'floorDetails', 'devices', 'trends'] },
   { key: 'alerts', regions: ['alerts'] },
   { key: 'events', regions: ['events'] },
-  { key: 'scenarios', regions: ['scenarios'] },
+  { key: 'scenarios', regions: ['scenarios', 'sensorEditor'] },
 ];
 
 /** Утсан дээр 3D-ийг хойшлуулж ачаална (§8.2) */

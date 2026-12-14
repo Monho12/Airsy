@@ -17,6 +17,7 @@ import { CoreDetails, FloorInterior, InteriorLabels } from './Interior';
 import { CAMERA_FOV_DEG, createBuildingLayout } from './layout';
 import { readSceneColors } from './sceneColors';
 import { clearSelectionStep } from './selection';
+import { SensorEditorMarkers } from './SensorEditorMarkers';
 import { SensorNodes } from './SensorNodes';
 import type { Building3DProps } from './types';
 
@@ -76,6 +77,8 @@ export function Building3D({ onFallback, config = getBuildingConfig() }: Buildin
         <FloorInterior config={config} layout={layout} colors={colors} />
         <InteriorLabels config={config} layout={layout} />
         <SensorNodes config={config} layout={layout} colors={colors} />
+        {/* Мэдрэгчийн editor нээлттэй үед л (D109) */}
+        <SensorEditorMarkers config={config} layout={layout} colors={colors} />
         <DeviceModels config={config} layout={layout} colors={colors} />
         <Airflow config={config} layout={layout} colors={colors} />
       </Canvas>

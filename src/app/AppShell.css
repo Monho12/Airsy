@@ -198,7 +198,8 @@
   .shell-grid--bottom {
     grid-template-areas:
       'trends events'
-      'scenarios scenarios';
+      'scenarios scenarios'
+      'sensorEditor sensorEditor';
   }
 
   /*
@@ -250,10 +251,11 @@
   /* График 3D-ийн өргөнтэй (жагсаалт + 3D), үйл явдал баруун баганатай ижил өргөн */
   .shell-grid--bottom {
     grid-template-columns: minmax(0, 1fr) 360px;
-    grid-template-rows: minmax(96px, auto) auto;
+    grid-template-rows: minmax(96px, auto) auto auto;
     grid-template-areas:
       'trends events'
-      'scenarios scenarios';
+      'scenarios scenarios'
+      'sensorEditor sensorEditor';
   }
 
   .shell-slot.shell-region--floorList,
@@ -315,6 +317,9 @@
   }
   .shell-region--scenarios {
     grid-area: scenarios;
+  }
+  .shell-region--sensorEditor {
+    grid-area: sensorEditor;
   }
 }
 

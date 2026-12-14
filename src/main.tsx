@@ -7,10 +7,12 @@ import { createRoot } from 'react-dom/client';
 
 import { App } from '@/app/App';
 import { StartupScreen } from '@/app/StartupScreen';
+import type { BuildingConfig } from '@/domain/config/building';
 import { LocalSimulationRuntime } from '@/domain/runtime/LocalSimulationRuntime';
 import { fetchBuildingConfig } from '@/features/server-status';
 import { connectRuntime } from '@/store/adapter';
 import { setBuildingConfig } from '@/store/buildingConfig';
+import { registerBuildingReloader } from '@/store/buildingReload';
 import { registerRuntime } from '@/store/runtime';
 
 import '@/styles/globals.css';
@@ -18,6 +20,37 @@ import '@/styles/globals.css';
 const container = document.getElementById('root');
 if (!container) throw new Error('#root элемент олдсонгүй');
 const root = createRoot(container);
+
+let generation = 0;
+let runtime: LocalSimulationRuntime | null = null;
+let disconnect: (() => void) | null = null;
+
+/**
+ * Тохиргоогоор симуляцийг (дахин) эхлүүлж App-ыг зурна. Дахин ачаалахад (мэдрэгчийн editor, D109) хуучин runtime-ийг
+ * зогсоож, шинэ `key`-ээр App-ыг бүхэлд нь дахин mount хийнэ — 3D layout ба selector-ууд шинэ тохиргоог уншина.
+ * UI-ийн сонголт (uiStore) хадгалагдана; симуляцийн түүх шинээр эхэлнэ.
+ */
+function startBuilding(config: BuildingConfig): void {
+  runtime?.stop();
+  disconnect?.();
+  // Тохиргоог store-д тавьсны ДАРАА л runtime ба UI (тэд `getBuildingConfig()`-оор уншина)
+  setBuildingConfig(config);
+  runtime = new LocalSimulationRuntime({ config });
+  registerRuntime(runtime);
+  disconnect = connectRuntime(runtime);
+  runtime.start();
+  generation += 1;
+
+  root.render(
+    <StrictMode>
+      <App key={generation} />
+    </StrictMode>,
+  );
+}
+
+registerBuildingReloader(async () => {
+  startBuilding(await fetchBuildingConfig());
+});
 
 async function boot(): Promise<void> {
   root.render(<StartupScreen state="loading" />);
@@ -28,19 +61,7 @@ async function boot(): Promise<void> {
     root.render(<StartupScreen state="error" onRetry={() => void boot()} />);
     return;
   }
-
-  // Тохиргоог store-д тавьсны ДАРАА л runtime ба UI (тэд `getBuildingConfig()`-оор уншина)
-  setBuildingConfig(config);
-  const runtime = new LocalSimulationRuntime({ config });
-  registerRuntime(runtime);
-  connectRuntime(runtime);
-  runtime.start();
-
-  root.render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  );
+  startBuilding(config);
 }
 
 void boot();

@@ -141,6 +141,7 @@ export const common = {
     trends: 'Хандлага',
     events: 'Үйл явдлын түүх',
     scenarios: 'Сценари',
+    sensorEditor: 'Мэдрэгч засварлах',
   },
   /** Backend (Cloudflare Worker, D105)-тэй холболтын тэмдэг — header-т */
   server: {

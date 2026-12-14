@@ -1,18 +1,11 @@
 // Backend (Cloudflare Worker, D105)-ийн REST API-тай ярих жижиг adapter.
 // Компонент `fetch`-ийг шууд дуудахгүй — зөвхөн энэ файлаар дамжина.
-// Хаяг: анхдагчаар Cloudflare-д deploy хийсэн Worker. Локал `wrangler dev`-ээр турших бол `.env.local`-д
-// `VITE_API_URL=http://127.0.0.1:8787` гэж бичнэ.
+// Хаяг ба барилгын id: `store/apiEndpoint.ts` (мэдрэгчийн editor-той хуваалцана, D109).
 import type { BuildingConfig } from '@/domain/config/building';
 
-/** Deploy хийсэн API Worker (D105) */
-export const DEFAULT_API_URL = 'https://aeris-api.oorgilmojo.workers.dev';
-export const API_URL = import.meta.env.VITE_API_URL ?? DEFAULT_API_URL;
+import { API_URL, BUILDING_ID } from '@/store/apiEndpoint';
 
-/**
- * Харуулах барилгын тоон id (D107; өгөгдлийн сангийн `buildings.id`). Одоогоор нэг барилга (seed-ийн 1);
- * өөр барилга харуулах бол `.env.local`-д `VITE_BUILDING_ID=2` гэж бичнэ.
- */
-export const BUILDING_ID = Number(import.meta.env.VITE_BUILDING_ID ?? '1');
+export { API_URL, BUILDING_ID, DEFAULT_API_URL } from '@/store/apiEndpoint';
 
 /** GET /api/buildings/:id-ийн хариу (api-worker/src/repository.ts-тэй ижил хэлбэр) */
 export interface BuildingInfo {

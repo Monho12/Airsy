@@ -17,6 +17,8 @@ import {
 import type { BuildingConfig } from '@/domain/config/building';
 import type { FloorId, HealthStatus, Vec3 } from '@/domain/types';
 import { useLiveStore } from '@/store/liveStore';
+import { getBuildingConfig } from '@/store/buildingConfig';
+import { useSensorEditorStore } from '@/store/sensorEditorStore';
 import { useUiStore } from '@/store/uiStore';
 
 import type {
@@ -30,9 +32,11 @@ import { useEmergencyFloorRole } from './emergencyData';
 import { useOpacityFade } from './fade';
 import type { SceneColors } from './sceneColors';
 import { selectedCeilingY, splitShaftBoxes } from './focusView';
+import { placementPosition } from './sensorEditorMarkers';
 import { parseStatusKey, slabEdgeColor, statusKey, zoneColor, type StatusMaps } from './statusMap';
 import {
   CEILING_SLAB_OPACITY,
+  CLICK_DRAG_TOLERANCE_PX,
   GHOST_SLAB_OPACITY,
   slabOverlayOpacity,
   useFloorInteraction,
@@ -172,6 +176,16 @@ function Zone({
       }}
       onPointerOut={() => {
         if (useUiStore.getState().hoveredAreaId === zone.id) hoverArea(null);
+      }}
+      // Мэдрэгчийн editor-ын байрлуулах горим (D109): зөвхөн тухайн өрөөний шалан дээр дарахад байрлал бичнэ;
+      // бусад үед event давхрын группт хүрч давхрыг сонгоно
+      onClick={(event) => {
+        const { placement, placeAt } = useSensorEditorStore.getState();
+        if (placement === null || placement.areaId !== zone.id) return;
+        if (event.delta > CLICK_DRAG_TOLERANCE_PX) return;
+        event.stopPropagation();
+        const markerHeight = getBuildingConfig().areas[zone.id]?.markerPosition.y ?? 0;
+        placeAt(zone.id, placementPosition(event.point, markerHeight));
       }}
     >
       <planeGeometry args={zone.size} />

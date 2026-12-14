@@ -643,3 +643,17 @@ describe('удирдлага ба командууд (Phase 5, §6.7, §9.5-ын
     runtime.stop();
   });
 });
+
+describe('мэдрэгчийн editor-ын тохиргоо (D109)', () => {
+  it('устгасан мэдрэгчтэй тохиргоо алдаагүй ажиллана — тухайн мэдрэгчийн утга байхгүй, бусад хэвээр', () => {
+    const config = structuredClone(buildingConfig);
+    delete config.sensors['F07-A-co2'];
+    config.sensors['F07-A-pm25']!.position = { x: 1, y: 1, z: 1 };
+    const runtime = new LocalSimulationRuntime({ config });
+    expect(() => runtime.advance(120)).not.toThrow();
+    const { readings } = runtime.getSnapshot();
+    expect(readings['F07-A-co2']).toBeUndefined();
+    expect(readings['F07-A-pm25']).toBeDefined();
+    expect(readings['F07-B-co2']).toBeDefined();
+  });
+});

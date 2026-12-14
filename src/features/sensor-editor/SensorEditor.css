@@ -1,0 +1,101 @@
+/* Мэдрэгчийн editor (D109) — dashboard-ын токеноор, нягт жагсаалт */
+.sensor-editor {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sensor-editor__intro,
+.sensor-editor__hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+}
+
+.sensor-editor__token {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+}
+
+.sensor-editor__token input {
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.sensor-editor__room {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+}
+
+.sensor-editor__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sensor-editor__item {
+  display: grid;
+  grid-template-columns: minmax(0, 6rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.sensor-editor__item--placing {
+  border-color: var(--color-accent);
+  background: var(--color-surface-2);
+}
+
+.sensor-editor__metric {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.sensor-editor__where {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sensor-editor__actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.sensor-editor__remove {
+  color: var(--color-status-critical);
+}
+
+.sensor-editor__placing,
+.sensor-editor__notice {
+  margin: 0;
+  font-size: var(--font-size-12);
+}
+
+.sensor-editor__placing {
+  color: var(--color-text-primary);
+}
+
+.sensor-editor__notice--success {
+  color: var(--color-status-normal);
+}
+
+.sensor-editor__notice--error {
+  color: var(--color-status-critical);
+}

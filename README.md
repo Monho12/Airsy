@@ -65,19 +65,31 @@ cd api-worker
 npx wrangler d1 create aeris-db                 # гарсан database_id-г wrangler.jsonc-д тавина
 npm run db:migrate:remote                       # хүснэгтүүд
 npm run db:seed:remote                          # AERIS Tower-ийн өгөгдөл
+npx wrangler secret put EDITOR_TOKEN            # мэдрэгчийн editor-ын нууц түлхүүр (тавихгүй бол editor унтраалттай)
 npm run deploy                                  # Worker-ийг байршуулна
 ```
 
+Шинэ migration нэмэгдсэн бол (жишээ нь `0002_add_sensor_position.sql`) зөвхөн `npm run db:migrate:remote` ажиллуулна —
+`db:seed:remote`-ийг дахин ажиллуулбал editor-оор хийсэн өөрчлөлт устаж анхны өгөгдөл руу буцна.
+
 Локалд турших: `npm --prefix api-worker run db:migrate:local`, `npm --prefix api-worker run db:seed:local`, дараа нь
-`npm run dev:api` (→ http://127.0.0.1:8787) ба `.env.local`-д `VITE_API_URL=http://127.0.0.1:8787`.
+`npm run dev:api` (→ http://127.0.0.1:8787) ба `.env.local`-д `VITE_API_URL=http://127.0.0.1:8787`. Локал editor-т
+`api-worker/.dev.vars` файлд `EDITOR_TOKEN=...` гэж бичнэ (git-д орохгүй).
 `buildingData.ts`-ийг өөрчилбөл `npm --prefix api-worker run db:seed:generate` ажиллуулж seed-ээ шинэчилнэ.
 
-| Endpoint                        | Хариу                                                   |
-| ------------------------------- | ------------------------------------------------------- |
-| `GET /api/health`               | `{ "ok": true }`                                        |
-| `GET /api/buildings`            | Барилгын жагсаалт (тоон id, нэр, давхрын тоо)           |
-| `GET /api/buildings/:id`        | Барилгын нэр, давхар бүрийн тоон id, нэр ба бүсийн тоо  |
-| `GET /api/buildings/:id/config` | Барилгын бүтэн тохиргоо: давхар, бүс, өрөө, мэдрэгч, 3D |
+| Endpoint                                      | Хариу                                                   |
+| --------------------------------------------- | ------------------------------------------------------- |
+| `GET /api/health`                             | `{ "ok": true }`                                        |
+| `GET /api/buildings`                          | Барилгын жагсаалт (тоон id, нэр, давхрын тоо)           |
+| `GET /api/buildings/:id`                      | Барилгын нэр, давхар бүрийн тоон id, нэр ба бүсийн тоо  |
+| `GET /api/buildings/:id/config`               | Барилгын бүтэн тохиргоо: давхар, бүс, өрөө, мэдрэгч, 3D |
+| `GET /api/buildings/:id/sensors`              | Мэдрэгчийн жагсаалт (тоон id, байрлал)                  |
+| `POST /api/buildings/:id/sensors`             | Мэдрэгч нэмэх `{ areaCode, metric, position }` 🔑       |
+| `PUT /api/buildings/:id/sensors/:sensorId`    | Мэдрэгч зөөх `{ position }` 🔑                          |
+| `DELETE /api/buildings/:id/sensors/:sensorId` | Мэдрэгч устгах 🔑                                       |
+
+🔑 — `Authorization: Bearer <EDITOR_TOKEN>` толгой шаардана. Dashboard-ын доод хэсгийн «Мэдрэгч засварлах» самбараас
+түлхүүрээ оруулж, өрөө сонгоод «Нэмэх / Зөөх» дарж 3D дээр өрөөний шалан дээр дарна.
 
 Хамгийн сайн нь WebGL2-той Chrome эсвэл Edge-ийн сүүлийн хувилбар. WebGL байхгүй бол 3D-ийн оронд 2D давхрын
 жагсаалт харагдана.
