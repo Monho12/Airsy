@@ -7,7 +7,7 @@ import { useUiStore } from '@/store/uiStore';
 
 import type { BuildingLayout } from './layout';
 import type { SceneColors } from './sceneColors';
-import { editorMarkers } from './sensorEditorMarkers';
+import { editorMarkers } from './sensorEditorPlacement';
 
 const MARKER_RADIUS = 0.18;
 
