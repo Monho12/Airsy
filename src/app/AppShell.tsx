@@ -14,6 +14,7 @@ import { RealtimeStatus } from '@/features/realtime-status';
 import { EmergencyBar, ScenarioPanel } from '@/features/scenarios';
 import { SensorEditor } from '@/features/sensor-editor';
 import { SimulationTransport, StatusBar } from '@/features/status-bar';
+import { useConfigGeneration } from '@/store/buildingConfig';
 
 import { Building3DRegion } from './Building3DRegion';
 import { PanelErrorBoundary } from './PanelErrorBoundary';
@@ -91,6 +92,8 @@ function useTopHeightVar() {
 export function AppShell() {
   const { shellRef, topRef } = useTopHeightVar();
   const isPhone = useMediaQuery(PHONE_QUERY);
+  // Тохиргоо шинэчлэгдэхэд (D119) 3D-ээс бусад самбар шинэ `key`-ээр — 3D өөрөө canvas-аа хадгалж шинэчлэгдэнэ
+  const generation = useConfigGeneration();
   useFollowScenarioFloor();
   const drawerId = useId();
   const [simOpen, setSimOpen] = useState(false);
@@ -136,7 +139,7 @@ export function AppShell() {
 
       <main className="shell-main">
         {isPhone ? (
-          <PhoneLayout panels={PANELS} />
+          <PhoneLayout key={generation} panels={PANELS} />
         ) : (
           REGION_GROUPS.map((group) => (
             <div key={group.key} className={`shell-grid shell-grid--${group.key}`}>
@@ -145,7 +148,10 @@ export function AppShell() {
                 if (Panel === undefined) return <PlaceholderRegion key={region} region={region} />;
                 // Wrapper нь зөвхөн grid-ийн байрлалыг өгнө; самбар өөрөө region (section) болно
                 return (
-                  <div key={region} className={`shell-slot shell-region--${region}`}>
+                  <div
+                    key={region === 'building3d' ? region : `${region}-${generation}`}
+                    className={`shell-slot shell-region--${region}`}
+                  >
                     <PanelErrorBoundary title={common.regions[region]}>
                       <Panel />
                     </PanelErrorBoundary>

@@ -75,13 +75,15 @@ export function CameraRig({ layout }: { layout: BuildingLayout }) {
     }
   };
 
-  // Анхдагч харагдац (layout өөрчлөгдөхөд ч — 6/12/20 давхар)
+  // Анхдагч харагдац — барилгын хэлбэр (давхрын тоо, хэмжээ) өөрчлөгдөхөд л. Мэдрэгч нэмэх/зөөхөд layout объект шинэ
+  // боловч хэлбэр ижил тул хэрэглэгчийн эргүүлсэн харагдац хэвээр үлдэнэ (D119)
+  const geometryKey = JSON.stringify(defaultCameraPose(layout));
   useLayoutEffect(() => {
     goalRef.current = null;
     applyPose(defaultCameraPose(layout));
     // applyPose нь ref ба тогтвортой камер/invalidate-ийг л ашиглана
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout]);
+  }, [geometryKey]);
 
   // Сонгосон давхарт төвлөрөх (D88): дээрээс ~40° налуу, давхрыг дэлгэцэнд дүүргэх зайнаас; хэрэглэгчийн хэвтээ
   // чиглэл хадгалагдана. Давхрын сонголт цуцлагдахад анхдагч харагдац руу зөөлөн буцна (D94) — эхний mount-д биш
@@ -97,7 +99,7 @@ export function CameraRig({ layout }: { layout: BuildingLayout }) {
     const goal = current === null ? null : floorFocusPose(current, layout, selectedFloorId);
     if (goal !== null) moveTo(goal);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedFloorId, layout]);
+  }, [selectedFloorId, geometryKey]);
 
   // «Харагдацыг сэргээх» (§10.3) — эхний утгыг (0) үл тооно
   const initialResetToken = useRef(resetToken);

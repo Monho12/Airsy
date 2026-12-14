@@ -3,10 +3,10 @@
 // мэдрэгчийн зангилаа (бүсийн сонголт), агааржуулалтын төхөөрөмж (FR-B6) ба анимаци + агаарын урсгал (FR-B8, Phase 5),
 // давхрын дотоод бүтэц ба лифт/шатны хуваалт (D86).
 import { Canvas } from '@react-three/fiber';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 
 import { mn } from '@/domain/i18n/mn';
-import { getBuildingConfig } from '@/store/buildingConfig';
+import { useBuildingConfig, useConfigGeneration } from '@/store/buildingConfig';
 import { useUiStore } from '@/store/uiStore';
 
 import { Airflow } from './Airflow';
@@ -26,7 +26,11 @@ import './Building3D.css';
 /** Pixel ratio-ийн хязгаар (§11.3) */
 const DPR_RANGE: [number, number] = [1, 1.75];
 
-export function Building3D({ onFallback, config = getBuildingConfig() }: Building3DProps) {
+export function Building3D({ onFallback, config: configProp }: Building3DProps) {
+  // Тохиргоо өөрчлөгдөхөд (мэдрэгчийн editor, DB, D119) canvas ба камер хэвээр — зөвхөн дүрслэл шинэчлэгдэнэ
+  const liveConfig = useBuildingConfig();
+  const generation = useConfigGeneration();
+  const config = configProp ?? liveConfig;
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [colors] = useState(readSceneColors);
   const layout = useMemo(() => createBuildingLayout(config), [config]);
@@ -71,16 +75,19 @@ export function Building3D({ onFallback, config = getBuildingConfig() }: Buildin
         <ambientLight intensity={0.9} />
         <directionalLight position={[30, 60, 40]} intensity={1.2} />
         <CameraRig layout={layout} />
-        <BuildingModel layout={layout} config={config} colors={colors} />
-        {/* Лифт/шатны хуваалт (бүх давхарт) ба сонгосон давхрын өрөө, хана, гарц (D86) */}
-        <CoreDetails config={config} layout={layout} colors={colors} />
-        <FloorInterior config={config} layout={layout} colors={colors} />
-        <InteriorLabels config={config} layout={layout} />
-        <SensorNodes config={config} layout={layout} colors={colors} />
-        {/* Мэдрэгчийн editor нээлттэй үед л (D109) */}
-        <SensorEditorMarkers config={config} layout={layout} colors={colors} />
-        <DeviceModels config={config} layout={layout} colors={colors} />
-        <Airflow config={config} layout={layout} colors={colors} />
+        {/* Шинэ тохиргоо → объектууд шинээр (хуучин мэдрэгч/давхрын mesh үлдэхгүй), canvas-ийг дахин үүсгэхгүй */}
+        <Fragment key={generation}>
+          <BuildingModel layout={layout} config={config} colors={colors} />
+          {/* Лифт/шатны хуваалт (бүх давхарт) ба сонгосон давхрын өрөө, хана, гарц (D86) */}
+          <CoreDetails config={config} layout={layout} colors={colors} />
+          <FloorInterior config={config} layout={layout} colors={colors} />
+          <InteriorLabels config={config} layout={layout} />
+          <SensorNodes config={config} layout={layout} colors={colors} />
+          {/* Мэдрэгчийн editor нээлттэй үед л (D109) */}
+          <SensorEditorMarkers config={config} layout={layout} colors={colors} />
+          <DeviceModels config={config} layout={layout} colors={colors} />
+          <Airflow config={config} layout={layout} colors={colors} />
+        </Fragment>
       </Canvas>
     </div>
   );

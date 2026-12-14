@@ -54,7 +54,12 @@ function corsHeaders(origin: string | null): Headers {
   if (origin !== null) {
     headers.set('Access-Control-Allow-Origin', origin);
     headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    headers.set('Access-Control-Allow-Headers', 'Accept, Content-Type, Authorization, X-Client-Id');
+    // `If-None-Match`: хуудас тохиргоо өөрчлөгдсөн эсэхийг 304-өөр шалгана (D118, D119) — preflight-д зөвшөөрөхгүй бол
+    // браузер хүсэлтийг бүхэлд нь хориглоно
+    headers.set(
+      'Access-Control-Allow-Headers',
+      'Accept, Content-Type, Authorization, X-Client-Id, If-None-Match',
+    );
     // Браузер JS-ээс ETag-ийг уншиж болно (D111; HTTP cache өөрөө уншихад шаардлагагүй)
     headers.set('Access-Control-Expose-Headers', 'ETag');
     headers.set('Vary', 'Origin');

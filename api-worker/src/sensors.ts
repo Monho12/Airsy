@@ -2,7 +2,8 @@
 // Хөгжүүлэгчийн хүсэлт: «сенсоруудыг editor хүссэн газраа дарж тавьдаг болгох (add, edit, delete); database дээрээс
 // түүний байрлалын хэмжээг авна». Байрлал нь давхрын локал координат (метр); бүсийн хүрээ (`areas.bounds`) ба давхрын
 // өндрөөс (`buildings.floor_height`) гарахыг хориглоно — хэмжээг өгөгдлийн сангаас авч шалгана.
-// Өөрчлөлт бүр `buildings.config_version`-ийг +1 болгоно — өгөгдлийн сангийн trigger (D118; frontend ба WebSocket, D110).
+// Өөрчлөлт бүр `buildings.config_version`-ийг яг +1 болгоно (frontend ба WebSocket, D110): migration 0005-ийн trigger
+// байвал trigger, байхгүй бол (remote D1-д migration хэрэгжээгүй) энд — D119.
 // Value импорт харьцангуй замаар — Worker-ийн bundler `@/` alias-ыг мэдэхгүй.
 import type { MetricType, Rect2D, Vec3 } from '@/domain/types';
 
@@ -137,6 +138,21 @@ async function findArea(
     .first<AreaInfo>();
 }
 
+/**
+ * Trigger-гүй өгөгдлийн санд (migration 0005 хэрэгжээгүй) л хувилбарыг нэмэгдүүлнэ (D119). Өмнө нь зөвхөн trigger-т
+ * найдсан тул migration-гүй remote D1 дээр мэдрэгч хадгалагдсан ч хувилбар өөрчлөгдөөгүй → `/config` хуучин cache-ийг
+ * буцааж, хуудас дахин ачаалагдсан ч өөрчлөлт харагдахгүй байв.
+ */
+const bumpVersionWithoutTriggers = (db: D1Database, buildingId: number) =>
+  db
+    .prepare(
+      `UPDATE buildings SET config_version = config_version + 1
+       WHERE id = ?
+         AND NOT EXISTS (SELECT 1 FROM sqlite_master
+                         WHERE type = 'trigger' AND name = 'trg_sensors_update_bump_config')`,
+    )
+    .bind(buildingId);
+
 /** Шинэ мэдрэгч: бүс бүрт хэмжигдэхүүн тус бүрийн нэг (§5.3) — аль хэдийн байвал 409. */
 export async function createSensor(
   db: D1Database,
@@ -174,6 +190,7 @@ export async function createSensor(
                  ?, ?, ?)`,
       )
       .bind(buildingId, area.id, code, metric, metricSpecs[metric].unit, buildingId, x, y, z),
+    bumpVersionWithoutTriggers(db, buildingId),
   ]);
   const created = await db
     .prepare(`${SENSOR_SELECT} WHERE s.building_id = ? AND s.code = ?`)
@@ -234,6 +251,7 @@ export async function moveSensor(
     db
       .prepare('UPDATE sensors SET position_x = ?, position_y = ?, position_z = ? WHERE id = ?')
       .bind(x, y, z, sensorId),
+    bumpVersionWithoutTriggers(db, buildingId),
   ]);
   const updated = await db
     .prepare(`${SENSOR_SELECT} WHERE s.id = ?`)
@@ -252,6 +270,9 @@ export async function deleteSensor(
   const sensor = await findSensor(db, buildingId, sensorId);
   if (sensor === null) return fail(404, 'Sensor not found');
   if (sensor.location === 'outdoor') return fail(400, 'Outdoor sensors cannot be deleted');
-  await db.batch([db.prepare('DELETE FROM sensors WHERE id = ?').bind(sensorId)]);
+  await db.batch([
+    db.prepare('DELETE FROM sensors WHERE id = ?').bind(sensorId),
+    bumpVersionWithoutTriggers(db, buildingId),
+  ]);
   return { ok: true, value: null };
 }

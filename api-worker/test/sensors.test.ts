@@ -190,6 +190,45 @@ describe('мэдрэгч засах (D109)', () => {
     expect(response.headers.get('Access-Control-Allow-Methods')).toContain('DELETE');
     expect(response.headers.get('Access-Control-Allow-Headers')).toContain('Authorization');
   });
+
+  it('CORS preflight `If-None-Match`-ийг зөвшөөрнө — хуудасны өөрчлөлтийн шалгалт хориглогдохгүй (D119)', async () => {
+    const response = await call('OPTIONS', '/api/buildings/1/config');
+    expect(response.status).toBe(204);
+    expect(response.headers.get('Access-Control-Allow-Headers')).toContain('If-None-Match');
+  });
+});
+
+describe('migration 0005-гүй өгөгдлийн сан (D119)', () => {
+  it('trigger байхгүй ч мэдрэгч нэмэх, зөөх, устгахад хувилбар яг +1 — хуучин тохиргоо буцахгүй', async () => {
+    const triggers = db.raw
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'trigger'")
+      .all() as { name: string }[];
+    expect(triggers.length).toBeGreaterThan(0);
+    for (const { name } of triggers) db.raw.exec(`DROP TRIGGER ${name}`);
+
+    const sensor = await sensorByCode('F07-A-co2');
+    const before = configVersion();
+    expect(
+      (await call('PUT', `/api/buildings/1/sensors/${sensor.id}`, { position: centerOf('F07-A') }))
+        .status,
+    ).toBe(200);
+    expect(configVersion()).toBe(before + 1);
+    expect((await call('DELETE', `/api/buildings/1/sensors/${sensor.id}`)).status).toBe(204);
+    expect(configVersion()).toBe(before + 2);
+    const created = await call('POST', '/api/buildings/1/sensors', {
+      areaCode: 'F07-A',
+      metric: 'co2',
+      position: centerOf('F07-A'),
+    });
+    expect(created.status).toBe(201);
+    expect(configVersion()).toBe(before + 3);
+
+    const config = await worker.fetch(
+      new Request('https://api.test/api/buildings/1/config', { headers: { Origin: ORIGIN } }),
+      env,
+    );
+    expect(config.headers.get('ETag')).toBe(`"cfg-1-${before + 3}"`);
+  });
 });
 
 describe('оролтын шалгалт (D109)', () => {
