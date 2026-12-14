@@ -15,6 +15,9 @@
 
 html {
   color-scheme: dark;
+  /* Хөтчийн өөрийн элементүүд (checkbox, range, курсор) палитраар (D124) */
+  accent-color: var(--color-accent);
+  caret-color: var(--color-accent);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -35,6 +38,11 @@ h2,
 h3,
 p {
   margin: 0;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  color: var(--color-text-primary);
 }
 
 :focus-visible {

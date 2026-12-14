@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -57,6 +57,22 @@ describe('DetailPanel (D121)', () => {
     const { rerender } = render(<DetailPanel open />);
     expect(useSensorEditorStore.getState().open).toBe(true);
     rerender(<DetailPanel open={false} />);
+    expect(useSensorEditorStore.getState().open).toBe(false);
+  });
+
+  it('байрлуулж байх үед самбар хаагдсан ч горим үргэлжилнэ (D124)', () => {
+    useUiStore.getState().setDetailTab('sensors');
+    const { rerender } = render(<DetailPanel open />);
+    act(() =>
+      useSensorEditorStore
+        .getState()
+        .startPlacement({ kind: 'add', areaId: 'F02-A', metric: 'co2' }),
+    );
+    rerender(<DetailPanel open={false} />);
+    expect(useSensorEditorStore.getState().open).toBe(true);
+    expect(useSensorEditorStore.getState().placement).not.toBeNull();
+    // Горим дуусмагц (самбар хаалттай) засварлах тэмдэг унтарна
+    act(() => useSensorEditorStore.getState().cancelPlacement());
     expect(useSensorEditorStore.getState().open).toBe(false);
   });
 });

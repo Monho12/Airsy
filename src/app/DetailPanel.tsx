@@ -45,8 +45,10 @@ export function DetailPanel({ open }: { open: boolean }) {
   const baseId = useId();
   const tabRefs = useRef<Partial<Record<DetailTab, HTMLButtonElement | null>>>({});
 
-  // Мэдрэгчийн таб харагдаж байхад л 3D-д засварлах тэмдэг ба байрлуулах горим (D109)
-  const editing = open && active === 'sensors';
+  // Мэдрэгчийн таб харагдаж байхад л 3D-д засварлах тэмдэг ба байрлуулах горим (D109). Байрлуулж байх үед самбар
+  // хаагдсан ч горим үргэлжилнэ — утсан дээр 3D-д дарахын тулд самбар хаагдах ёстой (D124)
+  const placing = useSensorEditorStore((state) => state.placement !== null);
+  const editing = active === 'sensors' && (open || placing);
   useEffect(() => {
     useSensorEditorStore.getState().setOpen(editing);
   }, [editing]);

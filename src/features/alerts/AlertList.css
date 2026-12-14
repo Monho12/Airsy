@@ -6,18 +6,21 @@
   list-style: none;
 }
 
-/* Зүүн хүрээ нь төлөвийн өнгө (surface-2 дээр ≥ 3:1, §8.3); утгыг StatusBadge-ийн тэмдэг + бичвэр илэрхийлнэ */
+/* Төлөвийн өнгө бүх талын нимгэн хүрээнд, бүдгэрүүлсэн (D124; өмнө нь 3 px-ийн зүүн зурвас — дизайны хэвшмэл
+   загвар). Утгыг StatusBadge-ийн тэмдэг + бичвэр илэрхийлнэ (§8.3) */
 .alert-list__item {
+  --alert-tone: var(--color-status-warning);
+
   display: grid;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
   background: var(--color-surface-2);
-  border-left: 3px solid var(--color-status-warning);
+  border: 1px solid color-mix(in srgb, var(--alert-tone) 55%, var(--color-surface-2));
   border-radius: var(--radius-md);
 }
 
 .alert-list__item[data-severity='critical'] {
-  border-left-color: var(--color-status-critical);
+  --alert-tone: var(--color-status-critical);
 }
 
 .alert-list__heading {
@@ -46,7 +49,7 @@
 /* Хүлээн авсан ба шийдэгдсэн дохио: хүрээ нимгэн тасархай — төлөвийг бичвэр («Хүлээн авсан», «Шийдэгдсэн») илэрхийлнэ */
 .alert-list__item[data-status='acknowledged'],
 .alert-list__item[data-status='resolved'] {
-  border-left-style: dashed;
+  border-style: dashed;
 }
 
 .alert-list__item > .ui-button {

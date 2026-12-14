@@ -17,6 +17,7 @@ import { EDITOR_TOKEN_STORAGE_KEY, readEditorToken, writeEditorToken } from '@/s
 import { useUiStore } from '@/store/uiStore';
 
 import { createSensor, deleteSensor, fetchSensors, moveSensor, SensorApiError } from './api';
+import { placementLabel } from './PlacementBanner';
 
 import './SensorEditor.css';
 
@@ -234,13 +235,7 @@ export function SensorEditor() {
 
         {placement !== null && (
           <p className="sensor-editor__placing" role="status">
-            {t.placingHint(
-              sensorLabel(
-                placement.kind === 'add'
-                  ? placement.metric
-                  : (config.sensors[placement.sensorId]?.metric ?? 'co2'),
-              ),
-            )}{' '}
+            {t.placingHint(placementLabel(placement))}{' '}
             <Button onClick={cancelPlacement}>{t.cancel}</Button>
           </p>
         )}
@@ -280,9 +275,11 @@ export function SensorEditor() {
         onClose={() => setPendingDelete(null)}
         actions={
           <>
-            <Button onClick={() => setPendingDelete(null)}>{t.cancel}</Button>
+            <Button data-autofocus onClick={() => setPendingDelete(null)}>
+              {t.cancel}
+            </Button>
             <Button
-              className="sensor-editor__remove"
+              className="ui-button--danger"
               onClick={() => {
                 const target = pendingDelete;
                 setPendingDelete(null);

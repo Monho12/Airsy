@@ -145,24 +145,11 @@
   cursor: not-allowed;
 }
 
-/* Утас ба таблет: давхрууд хэвтээ мөрөөр ороож, доош биш хажуу тийш */
-@media (max-width: 1279px) {
-  .floor-list-panel .ui-panel__body {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  .floor-list {
-    grid-template-columns: repeat(auto-fill, 40px);
-    flex: 1 1 auto;
-    justify-content: start;
-  }
-}
-
+/* Бүх дэлгэцэд нэг багана, дээд давхар дээр (D121, D124). Өмнө нь таблетад (768–1279 px) хуучин хэвтээ ороолтын
+   дүрэм үлдэж, 112 px-ийн самбарт 2 баганатай, давхрын дугаар 12, 11 / 10, 9 гэж зигзаг уншигддаг байв. */
 @media (max-width: 767px) {
   .floor-list {
-    grid-template-columns: repeat(auto-fill, 44px);
+    grid-template-columns: 44px;
   }
 
   .floor-list__item {

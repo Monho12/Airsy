@@ -123,3 +123,10 @@
 .decision-inspector__role {
   color: var(--color-text-secondary);
 }
+
+/* Утас (< 768 px): сонголтын талбар бусад товчтой ижил ≥ 36 px (D124) */
+@media (max-width: 767px) {
+  .device-list__select {
+    min-height: 36px;
+  }
+}

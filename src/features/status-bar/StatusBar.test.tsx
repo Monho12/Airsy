@@ -149,3 +149,22 @@ describe('StatusBar — автомат горимын товч (FR-C6, D78)', ()
     expect(await screen.findByRole('alert')).toHaveTextContent('Шалтгаан');
   });
 });
+
+describe('StatusBar — утасны богино шошго (D124)', () => {
+  it('богино шошго зөвхөн харагдацад; дэлгэц уншигч бүтэн шошгыг уншина', () => {
+    applySnapshot(createMockSnapshot());
+    const { container } = render(<StatusBar />);
+    const terms = [...container.querySelectorAll('dt')];
+    expect(terms.map((term) => term.querySelector('.status-bar__label')?.textContent)).toEqual([
+      mn.common.buildingStatus,
+      mn.common.regions.alerts,
+      mn.control.autoModeLabel,
+    ]);
+    const shorts = [...container.querySelectorAll('.status-bar__label-short')];
+    expect(shorts.map((node) => node.textContent)).toEqual([
+      mn.common.statusBarShort.alerts,
+      mn.common.statusBarShort.autoMode,
+    ]);
+    shorts.forEach((node) => expect(node).toHaveAttribute('aria-hidden', 'true'));
+  });
+});
