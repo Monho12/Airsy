@@ -134,6 +134,18 @@ export async function getBuildingSummary(
 }
 
 /**
+ * Тохиргооны хувилбар (D111) — нэг мөр, анхдагч түлхүүрээр уншина (хамгийн хямд query). Тохиргоо өөрчлөгдөөгүй бол
+ * 5 SELECT-тэй бүтэн угсралтыг алгасахад хэрэглэнэ. Барилга байхгүй бол null.
+ */
+export async function getConfigVersion(db: D1Database, buildingId: number): Promise<number | null> {
+  const row = await db
+    .prepare('SELECT config_version FROM buildings WHERE id = ?')
+    .bind(buildingId)
+    .first<{ config_version: number }>();
+  return row?.config_version ?? null;
+}
+
+/**
  * GET /api/buildings/:id/config — `BuildingConfig`-ийг 5 SELECT-ээр, нэг `batch` хүсэлтээр угсарна.
  * Барилга байхгүй бол null. Дараалал (давхар → бүс → мэдрэгч) нь хүснэгтийн `level`/`sort_order`-оор.
  */

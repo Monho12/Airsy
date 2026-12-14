@@ -69,7 +69,7 @@ npx wrangler secret put EDITOR_TOKEN            # мэдрэгчийн editor-ы
 npm run deploy                                  # Worker-ийг байршуулна
 ```
 
-Шинэ migration нэмэгдсэн бол (жишээ нь `0002_add_sensor_position.sql`) зөвхөн `npm run db:migrate:remote` ажиллуулна —
+Шинэ migration нэмэгдсэн бол (жишээ нь `0002_add_sensor_position.sql`, `0003_index_sort_order.sql`) зөвхөн `npm run db:migrate:remote` ажиллуулна —
 `db:seed:remote`-ийг дахин ажиллуулбал editor-оор хийсэн өөрчлөлт устаж анхны өгөгдөл руу буцна.
 
 Локалд турших: `npm --prefix api-worker run db:migrate:local`, `npm --prefix api-worker run db:seed:local`, дараа нь
@@ -77,16 +77,16 @@ npm run deploy                                  # Worker-ийг байршуул
 `api-worker/.dev.vars` файлд `EDITOR_TOKEN=...` гэж бичнэ (git-д орохгүй).
 `buildingData.ts`-ийг өөрчилбөл `npm --prefix api-worker run db:seed:generate` ажиллуулж seed-ээ шинэчилнэ.
 
-| Endpoint                                      | Хариу                                                   |
-| --------------------------------------------- | ------------------------------------------------------- |
-| `GET /api/health`                             | `{ "ok": true }`                                        |
-| `GET /api/buildings`                          | Барилгын жагсаалт (тоон id, нэр, давхрын тоо)           |
-| `GET /api/buildings/:id`                      | Барилгын нэр, давхар бүрийн тоон id, нэр ба бүсийн тоо  |
-| `GET /api/buildings/:id/config`               | Барилгын бүтэн тохиргоо: давхар, бүс, өрөө, мэдрэгч, 3D |
-| `GET /api/buildings/:id/sensors`              | Мэдрэгчийн жагсаалт (тоон id, байрлал)                  |
-| `POST /api/buildings/:id/sensors`             | Мэдрэгч нэмэх `{ areaCode, metric, position }` 🔑       |
-| `PUT /api/buildings/:id/sensors/:sensorId`    | Мэдрэгч зөөх `{ position }` 🔑                          |
-| `DELETE /api/buildings/:id/sensors/:sensorId` | Мэдрэгч устгах 🔑                                       |
+| Endpoint                                      | Хариу                                                  |
+| --------------------------------------------- | ------------------------------------------------------ |
+| `GET /api/health`                             | `{ "ok": true }`                                       |
+| `GET /api/buildings`                          | Барилгын жагсаалт (тоон id, нэр, давхрын тоо)          |
+| `GET /api/buildings/:id`                      | Барилгын нэр, давхар бүрийн тоон id, нэр ба бүсийн тоо |
+| `GET /api/buildings/:id/config`               | Барилгын бүтэн тохиргоо (ETag; өөрчлөгдөөгүй бол 304)  |
+| `GET /api/buildings/:id/sensors`              | Мэдрэгчийн жагсаалт (тоон id, байрлал)                 |
+| `POST /api/buildings/:id/sensors`             | Мэдрэгч нэмэх `{ areaCode, metric, position }` 🔑      |
+| `PUT /api/buildings/:id/sensors/:sensorId`    | Мэдрэгч зөөх `{ position }` 🔑                         |
+| `DELETE /api/buildings/:id/sensors/:sensorId` | Мэдрэгч устгах 🔑                                      |
 
 `GET /api/buildings/:id/ws` — шууд холболт (WebSocket, Durable Object): өөр дэлгэцийн удирдлагын команд ба
 мэдрэгчийн өөрчлөлтийн мэдэгдэл. Header-т «Шууд холболт: N дэлгэц» гэж харагдана; холболтгүй үед симуляци хэвээр.

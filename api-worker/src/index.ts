@@ -4,7 +4,8 @@
 // SQL нь `repository.ts`-д; энд зөвхөн маршрут, CORS, хариуны хэлбэр.
 import type { D1Database } from './db';
 import { BuildingHub } from './hub';
-import { getBuildingSummary, listBuildings, loadBuildingConfig } from './repository';
+import { lookupBuildingConfig } from './configCache';
+import { getBuildingSummary, getConfigVersion, listBuildings } from './repository';
 import { createSensor, deleteSensor, listSensors, moveSensor, type SensorResult } from './sensors';
 
 export interface Env {
@@ -48,16 +49,35 @@ function corsHeaders(origin: string | null): Headers {
     headers.set('Access-Control-Allow-Origin', origin);
     headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     headers.set('Access-Control-Allow-Headers', 'Accept, Content-Type, Authorization, X-Client-Id');
+    // Браузер JS-ээс ETag-ийг уншиж болно (D111; HTTP cache өөрөө уншихад шаардлагагүй)
+    headers.set('Access-Control-Expose-Headers', 'ETag');
     headers.set('Vary', 'Origin');
   }
   return headers;
 }
 
 function json(body: unknown, status: number, origin: string | null): Response {
+  return jsonText(JSON.stringify(body), status, origin);
+}
+
+/** Аль хэдийн JSON бичвэр болсон биеийг буцаана (cache-аас ирсэн тохиргоог дахин serialize хийхгүй, D111) */
+function jsonText(
+  body: string,
+  status: number,
+  origin: string | null,
+  extra: Record<string, string> = {},
+): Response {
   const headers = corsHeaders(origin);
   headers.set('Content-Type', 'application/json; charset=utf-8');
-  return new Response(JSON.stringify(body), { status, headers });
+  for (const [name, value] of Object.entries(extra)) headers.set(name, value);
+  return new Response(body, { status, headers });
 }
+
+/**
+ * Тохиргооны cache-ийн толгой (D111): браузер хариуг хадгална, гэхдээ ашиглах бүрдээ `If-None-Match`-аар шалгуулна
+ * (`no-cache`) — editor өөрчилсний дараа хуучин тохиргоо хэзээ ч харагдахгүй.
+ */
+const CONFIG_CACHE_CONTROL = 'no-cache';
 
 /** `/api/buildings/:id…` замаас тоон id-г задлана. Эерэг бүхэл тоо биш бол null. */
 function parseId(text: string): number | null {
@@ -115,13 +135,11 @@ async function notifyConfigChanged(request: Request, env: Env, buildingId: numbe
   const stub = hubStub(env, buildingId);
   if (stub === null) return;
   try {
-    const row = await env.DB.prepare('SELECT config_version FROM buildings WHERE id = ?')
-      .bind(buildingId)
-      .first<{ config_version: number }>();
+    const version = await getConfigVersion(env.DB, buildingId);
     await stub.fetch('https://hub/notify', {
       method: 'POST',
       body: JSON.stringify({
-        configVersion: row?.config_version ?? 0,
+        configVersion: version ?? 0,
         exceptClientId: request.headers.get('X-Client-Id') ?? undefined,
       }),
     });
@@ -200,13 +218,9 @@ async function route(request: Request, env: Env, origin: string | null): Promise
     if (origin === null) return json({ error: 'Origin not allowed' }, 403, origin);
     const stub = hubStub(env, buildingId);
     if (stub === null) return json({ error: 'Realtime is not configured' }, 503, origin);
-    const row = await env.DB.prepare('SELECT config_version FROM buildings WHERE id = ?')
-      .bind(buildingId)
-      .first<{ config_version: number }>();
-    if (row === null) return json({ error: 'Building not found' }, 404, origin);
-    return stub.fetch(
-      new Request(`https://hub/connect?configVersion=${row.config_version}`, request),
-    );
+    const version = await getConfigVersion(env.DB, buildingId);
+    if (version === null) return json({ error: 'Building not found' }, 404, origin);
+    return stub.fetch(new Request(`https://hub/connect?configVersion=${version}`, request));
   }
 
   if (pathname === '/api') return json({ message: 'AERIS API Worker' }, 200, origin);
@@ -220,10 +234,19 @@ async function route(request: Request, env: Env, origin: string | null): Promise
     if (buildingId === null) return json({ error: 'Invalid building id' }, 400, origin);
 
     if (match[2] === '/config') {
-      const loaded = await loadBuildingConfig(env.DB, buildingId);
-      return loaded === null
-        ? json({ error: 'Building not found' }, 404, origin)
-        : json(loaded.config, 200, origin);
+      const lookup = await lookupBuildingConfig(
+        env.DB,
+        buildingId,
+        request.headers.get('If-None-Match'),
+      );
+      if (lookup.kind === 'missing') return json({ error: 'Building not found' }, 404, origin);
+      const cacheHeaders = { ETag: lookup.etag, 'Cache-Control': CONFIG_CACHE_CONTROL };
+      if (lookup.kind === 'not-modified') {
+        const headers = corsHeaders(origin);
+        for (const [name, value] of Object.entries(cacheHeaders)) headers.set(name, value);
+        return new Response(null, { status: 304, headers });
+      }
+      return jsonText(lookup.body, 200, origin, cacheHeaders);
     }
     const summary = await getBuildingSummary(env.DB, buildingId);
     return summary === null

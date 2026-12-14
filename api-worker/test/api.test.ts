@@ -102,7 +102,8 @@ describe('GET /api/buildings (D107)', () => {
   it('тохиргоог нэг batch-аар (5 SELECT) уншина — давхар бүрт тусдаа query хийхгүй', async () => {
     db.queryCount = 0;
     await get('/api/buildings/1/config');
-    expect(db.queryCount).toBe(5);
+    // 1 хямд хувилбарын query (D111) + 5 SELECT-тэй нэг batch
+    expect(db.queryCount).toBe(6);
   });
 
   it('байхгүй барилга → 404, буруу id → 400', async () => {
