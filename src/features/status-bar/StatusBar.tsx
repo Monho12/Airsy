@@ -12,6 +12,23 @@ import { AutoModeToggle } from './AutoModeToggle';
 
 import './StatusBar.css';
 
+/**
+ * Шошго: бүтэн нэр + утсан дээр харагдах богино нэр (D124). Утсан дээр бүтэн нэр нүдэнд нуугдаж дэлгэц уншигчид үлдэнэ,
+ * богино нэр нь зөвхөн харагдацад — header нэг мөрөнд багтана.
+ */
+function Label({ full, short }: { full: string; short?: string }) {
+  return (
+    <dt>
+      <span className="status-bar__label">{full}</span>
+      {short !== undefined && (
+        <span className="status-bar__label-short" aria-hidden="true">
+          {short}
+        </span>
+      )}
+    </dt>
+  );
+}
+
 export function StatusBar() {
   const snapshot = useLiveStore((state) => state.snapshot);
   const runtime = useRuntime();
@@ -29,13 +46,13 @@ export function StatusBar() {
     <dl className="status-bar">
       {/* Барилгын төлөв — header-ийн хамгийн чухал мэдээлэл (D101) */}
       <div className="status-bar__item status-bar__item--primary">
-        <dt>{mn.common.buildingStatus}</dt>
+        <Label full={mn.common.buildingStatus} />
         <dd>
           <HealthIndicator {...data.health} />
         </dd>
       </div>
       <div className="status-bar__item">
-        <dt>{mn.common.regions.alerts}</dt>
+        <Label full={mn.common.regions.alerts} short={mn.common.statusBarShort.alerts} />
         {/* Шошго «Идэвхтэй дохио» тул утга нь зөвхөн тоо (давхардалгүй, D101) */}
         <dd
           className="status-bar__count"
@@ -46,7 +63,7 @@ export function StatusBar() {
         </dd>
       </div>
       <div className="status-bar__item">
-        <dt>{mn.control.autoModeLabel}</dt>
+        <Label full={mn.control.autoModeLabel} short={mn.common.statusBarShort.autoMode} />
         <dd>
           {runtime === null ? (
             data.autoMode ? (

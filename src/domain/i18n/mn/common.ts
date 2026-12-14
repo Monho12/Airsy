@@ -16,6 +16,11 @@ export const common = {
   stale: 'Хуучирсан',
   dataIssue: 'Өгөгдлийн асуудал',
   buildingStatus: 'Барилгын төлөв',
+  /** Утасны header-ийн богино шошго (D124) — бүтэн шошго дэлгэц уншигчид хэвээр */
+  statusBarShort: {
+    alerts: 'Дохио',
+    autoMode: 'Автомат',
+  },
   activeAlertCount: (count: number) => `${count} идэвхтэй дохио`,
   floorAlertCount: (count: number) => `${count} дохио`,
   noFloorSelected: '3D дээр эсвэл давхрын товчоор давхар сонгоно уу.',
