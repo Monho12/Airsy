@@ -1,7 +1,7 @@
 // `BuildingConfig`-оос D1-ийн seed SQL үүсгэнэ (D107). Үүнийг `npm run db:seed:generate` ажиллуулж
 // `api-worker/seed.sql` файл болгоно; тест нь commit хийсэн файл энэ функцийн гаралттай ижил эсэхийг шалгана.
 // Тоон id-г тодорхой (1, 2, 3 …) бичнэ — seed-ийг дахин ажиллуулахад id өөрчлөгдөхгүй.
-import type { BuildingConfig } from '../../src/domain/config/building';
+import type { BuildingConfig } from '../../../src/domain/config/building';
 
 /** SQL-ийн утга: бичвэрийг '' -ээр escape хийнэ, null → NULL, тоо → яг тэр тоо */
 function sqlValue(value: string | number | null): string {
@@ -27,7 +27,7 @@ export function buildSeedSql(config: BuildingConfig, buildingId = 1): string {
   const { building, floors, areas, sensors, devices } = config;
   const lines: string[] = [
     '-- AERIS seed (D107) — ГАРААР БҮҮ ЗАС: `npm run db:seed:generate`-ээр үүсгэнэ.',
-    '-- Эх сурвалж: api-worker/src/buildingData.ts (createBuildingConfig).',
+    '-- Эх сурвалж: api-worker/src/seed/buildingData.ts (createBuildingConfig).',
     `DELETE FROM buildings WHERE id = ${buildingId};`,
   ];
 

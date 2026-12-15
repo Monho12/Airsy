@@ -3,8 +3,8 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { createBuildingConfig } from '../src/buildingData';
-import { buildSeedSql } from '../src/seed';
+import { createBuildingConfig } from '../src/seed/buildingData';
+import { buildSeedSql } from '../src/seed/seedSql';
 
 const target = join(process.cwd(), 'seed.sql');
 writeFileSync(target, buildSeedSql(createBuildingConfig()));

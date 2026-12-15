@@ -1,4 +1,5 @@
-// D1 өгөгдлийн сангаас барилгын өгөгдлийг уншина (D107). SQL зөвхөн энэ файлд — `index.ts` зөвхөн маршрут.
+// Барилгын хүснэгтүүдтэй ажиллах SQL (D107). Маршрут, HTTP энд байхгүй — зөвхөн өгөгдлийн сангаас унших ба мөрийг
+// frontend-ийн `BuildingConfig` хэлбэрт хувиргах.
 // Хүснэгт тоон id-тай; frontend-д очих `BuildingConfig` нь §5.2-ын `code`-оор (жишээ нь 'F07-A') угсарна.
 // Value импорт харьцангуй замаар — Worker-ийн bundler `@/` alias-ыг мэдэхгүй (type импорт устдаг тул болно).
 import type {
@@ -13,8 +14,8 @@ import type {
   Sensor,
 } from '@/domain/types';
 
-import type { BuildingConfig } from '../../src/domain/config/building';
-import type { D1Database } from './db';
+import type { BuildingConfig } from '../../../src/domain/config/building';
+import type { D1Database } from './d1';
 
 // ---------- Мөрийн төрөл (хүснэгтийн баганатай яг ижил) ----------
 interface BuildingRow {
