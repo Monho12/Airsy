@@ -51,9 +51,13 @@ export interface RealtimeOptions {
 /** Дахин холбогдох хүлээлт (мс): удаан удаанаар, дээд тал нь 30 секунд */
 export const RECONNECT_DELAYS_MS = [1000, 2000, 5000, 10_000, 30_000] as const;
 
-/** `https://…` → `wss://…/api/buildings/:id/ws` */
-export function realtimeUrl(apiUrl: string, buildingId: number): string {
-  const base = apiUrl.replace(/^http(s?):\/\//, (_match, secure: string) => `ws${secure}://`);
+/**
+ * `https://…` → `wss://…/api/buildings/:id/ws`. API-ийн хаяг хоосон бол (monolith, D132) хуудасныхаа хаягийг
+ * (`pageOrigin`) ашиглана — WebSocket-д бүтэн `ws(s)://` хаяг заавал хэрэгтэй.
+ */
+export function realtimeUrl(apiUrl: string, buildingId: number, pageOrigin = ''): string {
+  const origin = apiUrl === '' ? pageOrigin : apiUrl;
+  const base = origin.replace(/^http(s?):\/\//, (_match, secure: string) => `ws${secure}://`);
   return `${base.replace(/\/$/, '')}/api/buildings/${buildingId}/ws`;
 }
 

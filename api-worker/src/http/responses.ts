@@ -40,3 +40,17 @@ export function empty(
 ): Response {
   return new Response(null, { status, headers: withHeaders(origin, extra) });
 }
+
+/** Файлын хариу (давхрын зураг гэх мэт, D133): бие нь stream, төрөл нь `Content-Type` */
+export function file(
+  body: ReadableStream<Uint8Array>,
+  contentType: string,
+  origin: string | null,
+  extra: ExtraHeaders = {},
+): Response {
+  const headers = withHeaders(origin, extra);
+  headers.set('Content-Type', contentType);
+  // Браузер төрлийг өөрөө таамаглахгүй (зургийг HTML гэж уншихгүй)
+  headers.set('X-Content-Type-Options', 'nosniff');
+  return new Response(body, { status: 200, headers });
+}

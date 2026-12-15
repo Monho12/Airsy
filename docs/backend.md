@@ -1,6 +1,7 @@
-# AERIS backend-ийн загвар (Phase 8, D107–D112)
+# AERIS backend-ийн загвар (Phase 8, D107–D133)
 
-Cloudflare Worker (`api-worker/`) + D1 (SQLite) + нэг Durable Object (`BuildingHub`). Симуляци хэрэглэгчийн хөтөч бүрт
+Cloudflare Worker (`api-worker/`) + D1 (SQLite) + R2 (файл) + нэг Durable Object (`BuildingHub`). Нэг Worker нь
+frontend-ийн файлуудыг ч буцаана — нэг апп, нэг хаяг (D132). Симуляци хэрэглэгчийн хөтөч бүрт
 ажилладаг (§1.3); backend нь барилгын тохиргоо, мэдрэгчийн байрлал, шахсан өгөгдлийг хадгалж, клиентүүдийг холбоно.
 Дэлгэрэнгүй шийдвэр: CLAUDE.md §9.7 ба Хавсралт B (D107–D112).
 
@@ -14,16 +15,20 @@ flowchart LR
     REC["TelemetryRecorder<br/>(зөвхөн editor-ын түлхүүртэй)"]
     RT["RealtimeClient"]
   end
-  subgraph CF["Cloudflare"]
-    W["API Worker<br/>REST"]
-    D1[("D1<br/>SQLite")]
+  subgraph CF["Cloudflare (нэг хаяг)"]
+    A["Static assets<br/>dist/ (index.html, JS, CSS)"]
+    W["Worker<br/>/api/*"]
+    D1[("D1<br/>жижиг мөр")]
+    R2[("R2<br/>хэмжилтийн бие, зураг")]
     HUB["BuildingHub<br/>Durable Object"]
   end
+  UI -- "GET / (апп)" --> A
   UI -- "GET /config (ETag)" --> W
   UI -- "POST/PUT/DELETE /sensors 🔑" --> W
   REC -- "POST /readings 🔑 (binary)" --> W
   RT <-- "WebSocket /ws" --> HUB
   W --> D1
+  W --> R2
   W -- "/notify config-changed" --> HUB
   SIM --> UI
   SIM --> REC
@@ -41,6 +46,7 @@ erDiagram
   buildings ||--o{ sensor_layouts : "мэдрэгчийн дараалал"
   buildings ||--o{ reading_batches : "шахсан өгөгдөл"
   sensor_layouts ||--o{ reading_batches : "задлах түлхүүр"
+  floors ||--o| floor_plans : "давхрын зураг (R2)"
 
   buildings {
     INTEGER id PK
@@ -93,7 +99,16 @@ erDiagram
     REAL started_at "симуляцийн мс"
     INTEGER frame_count "≤ 100"
     INTEGER raw_bytes
-    BLOB payload "deflate-raw"
+    BLOB payload "deflate-raw; R2-д бол X''"
+    TEXT payload_key "R2-ийн түлхүүр (D133)"
+    INTEGER payload_bytes
+  }
+  floor_plans {
+    INTEGER floor_id PK
+    TEXT object_key "R2-ийн түлхүүр"
+    TEXT content_type
+    INTEGER bytes
+    TEXT etag
   }
 ```
 
@@ -146,13 +161,16 @@ sequenceDiagram
   participant R as TelemetryRecorder
   participant W as Worker
   participant D as D1
+  participant F as R2
   loop snapshot бүр
     S->>R: 453 утга
   end
   Note over R: 100 snapshot → утга бүр 1 байт,<br/>мэдрэгчээр delta, deflate-raw<br/>827 KB JSON → 5.7 KB
   R->>W: POST /readings 🔑 (binary)
   W->>W: задлах (хязгаартай), толгой, дарааллын хэш шалгах
-  W->>D: INSERT reading_batches (BLOB), сүүлийн 500-г үлдээнэ
+  W->>F: PUT readings/1/<uuid>.bin (~5.7 KB)
+  W->>D: INSERT мөр (~100 B) + хуучны түлхүүр + DELETE, сүүлийн 20 000
+  W->>F: хуучин файлуудыг устгах (үнэгүй)
   W-->>R: 201 { bytes, rawBytes }
 ```
 
@@ -175,6 +193,7 @@ sequenceDiagram
 ## Аюулгүй байдал
 
 - Бичих бүх хүсэлт `Authorization: Bearer <EDITOR_TOKEN>` (Worker secret, тогтмол хугацааны харьцуулалт); тавиагүй бол 403.
-- CORS ба WebSocket-ийн Origin `FRONTEND_ORIGINS`-оор.
+- CORS ба WebSocket-ийн Origin: Worker-ийн өөрийн хаяг (monolith) эсвэл `FRONTEND_ORIGINS`.
+- Давхрын зураг зөвхөн PNG/JPEG/WebP (эхний байтаар), ≤ 5 MB, `X-Content-Type-Options: nosniff`.
 - Биеийн хязгаар: JSON 4 KB, шахсан өгөгдөл 64 KB, задрах хэмжээ мэдрэгчийн тоогоор хязгаартай.
 - WebSocket: мессеж ≤ 2 KB, клиент бүрт 10 секундэд 20.

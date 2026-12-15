@@ -48,7 +48,7 @@ useLiveStore.subscribe((state) => {
  * хэрэгжүүлнэ. Тохиргоо дахин ачаалагдахад ч нэг л холболт (runtime-ээс тусдаа).
  */
 const realtime = new RealtimeClient({
-  url: realtimeUrl(API_URL, BUILDING_ID),
+  url: realtimeUrl(API_URL, BUILDING_ID, window.location.origin),
   onConfigChanged: () => reloadBuilding().catch(() => undefined),
   onControl: (command) => void synced?.applyRemote(command),
 });

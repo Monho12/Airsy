@@ -5,7 +5,7 @@ import type { BuildingConfig } from '@/domain/config/building';
 
 import { API_URL, BUILDING_ID } from '@/store/apiEndpoint';
 
-export { API_URL, BUILDING_ID, DEFAULT_API_URL } from '@/store/apiEndpoint';
+export { API_URL, BUILDING_ID } from '@/store/apiEndpoint';
 
 /**
  * Барилгын БҮТЭН тохиргоог серверээс авна (D106, D107: D1 өгөгдлийн сангаас) — frontend өөрөө барилгын өгөгдөлгүй.

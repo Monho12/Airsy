@@ -129,6 +129,21 @@ describe('GET /api/buildings (D107)', () => {
     expect(other.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
 
+  it('monolith (D132): Worker-ийн өөрийн хаягаас ирсэн хүсэлт үргэлж зөвшөөрөгдөнө', async () => {
+    const same = await worker.fetch(
+      new Request('https://api.test/api/buildings', { headers: { Origin: 'https://api.test' } }),
+      { ...env, FRONTEND_ORIGINS: '' },
+    );
+    expect(same.status).toBe(200);
+    expect(same.headers.get('Access-Control-Allow-Origin')).toBe('https://api.test');
+    // Ижил домэйн боловч өөр протокол/порт — өөр origin
+    const other = await worker.fetch(
+      new Request('https://api.test/api/buildings', { headers: { Origin: 'http://api.test' } }),
+      { ...env, FRONTEND_ORIGINS: '' },
+    );
+    expect(other.headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+
   it('өгөгдлийн сангийн алдаа → 500, дотоод мэдээлэлгүй', async () => {
     db.raw.exec('DROP TABLE sensors');
     const original = console.error;

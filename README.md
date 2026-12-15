@@ -35,10 +35,10 @@ AERIS бол олон давхар барилгын агааржуулалт б�
 
 ```bash
 npm ci          # dependency-г lock файлаар суулгана
-npm run dev     # frontend → http://localhost:5173 (өгөгдлийг deploy хийсэн Worker-ээс авна)
+npm run dev     # frontend → http://localhost:5173 (/api-г Vite deploy хийсэн Worker руу дамжуулна)
 ```
 
-Backend: `https://aeris-api.oorgilmojo.workers.dev` (Cloudflare Worker).
+Апп (frontend + API нэг Worker-т, monolith): `https://aeris-api.oorgilmojo.workers.dev`.
 
 | Скрипт                 | Үүрэг                                           |
 | ---------------------- | ----------------------------------------------- |
@@ -49,10 +49,15 @@ Backend: `https://aeris-api.oorgilmojo.workers.dev` (Cloudflare Worker).
 | `npm run lint`         | ESLint, түүн дотор модулийн хилийн дүрэм        |
 | `npm run format:check` | Prettier шалгалт                                |
 | `npm run test:run`     | Бүх тест нэг удаа (Vitest: domain, UI, tooling) |
+| `npm run deploy`       | Frontend build + Worker deploy (нэг апп)        |
 
 ### Backend (Cloudflare Worker + D1, REST API)
 
 Бүрэлдэхүүн, өгөгдлийн загвар (ER диаграм) ба урсгалын диаграм: [docs/backend.md](docs/backend.md).
+
+**Нэг апп (monolith, D132):** нэг Worker frontend-ийн файлуудыг (`dist/`) ба `/api/*`-г хоёуланг нь буцаана — frontend
+API-г өөрийн хаягаар (`/api/...`) дууддаг, CORS хэрэггүй. Том файл (шахсан хэмжилт, давхрын зураг) R2-д, D1-д зөвхөн
+жижиг мөр (D133). Дэлгэрэнгүй, зардлын тооцоо: [api-worker/README.md](api-worker/README.md).
 
 Frontend static, барилгын өгөгдөлгүй. Эхлэхдээ `GET /api/buildings/1/config`-оос барилгын бүх тохиргоог авч, дараа нь л
 симуляци ба 3D асна. Worker ажиллахгүй бол «Сервертэй холбогдож чадсангүй · Дахин оролдох» дэлгэц гарна. Header-т
@@ -68,30 +73,36 @@ npx wrangler d1 create aeris-db                 # гарсан database_id-г wr
 npm run db:migrate:remote                       # хүснэгтүүд
 npm run db:seed:remote                          # AERIS Tower-ийн өгөгдөл
 npx wrangler secret put EDITOR_TOKEN            # мэдрэгчийн editor-ын нууц түлхүүр (тавихгүй бол editor унтраалттай)
-npm run deploy                                  # Worker-ийг байршуулна
+npx wrangler r2 bucket create aeris-files       # файлын сан (өмнө нь dashboard-оос R2-ийг идэвхжүүлнэ)
+cd ..
+npm run deploy                                  # frontend build + Worker (нэг апп) байршуулна
 ```
 
-Шинэ migration нэмэгдсэн бол (жишээ нь `0003_index_sort_order.sql`, `0004_create_reading_batches.sql`) зөвхөн `npm run db:migrate:remote` ажиллуулна —
+Шинэ migration нэмэгдсэн бол (жишээ нь `0006_store_files_in_r2.sql`) зөвхөн `npm --prefix api-worker run db:migrate:remote` ажиллуулна —
 `db:seed:remote`-ийг дахин ажиллуулбал editor-оор хийсэн өөрчлөлт устаж анхны өгөгдөл руу буцна.
 
 Локалд турших: `npm --prefix api-worker run db:migrate:local`, `npm --prefix api-worker run db:seed:local`, дараа нь
-`npm run dev:api` (→ http://127.0.0.1:8787) ба `.env.local`-д `VITE_API_URL=http://127.0.0.1:8787`. Локал editor-т
+`npm run dev:api` (→ http://127.0.0.1:8787) ба `API_PROXY_TARGET=http://127.0.0.1:8787 npm run dev`. `npm run build`
+хийсэн бол http://127.0.0.1:8787 дээр бүтэн апп (production-тэй адил нэг хаяг) нээгдэнэ. Локал editor-т
 `api-worker/.dev.vars` файлд `EDITOR_TOKEN=...` гэж бичнэ (git-д орохгүй).
 `buildingData.ts`-ийг өөрчилбөл `npm --prefix api-worker run db:seed:generate` ажиллуулж seed-ээ шинэчилнэ.
 
-| Endpoint                                      | Хариу                                                  |
-| --------------------------------------------- | ------------------------------------------------------ |
-| `GET /api/health`                             | `{ "ok": true }`                                       |
-| `GET /api/buildings`                          | Барилгын жагсаалт (тоон id, нэр, давхрын тоо)          |
-| `GET /api/buildings/:id`                      | Барилгын нэр, давхар бүрийн тоон id, нэр ба бүсийн тоо |
-| `GET /api/buildings/:id/config`               | Барилгын бүтэн тохиргоо (ETag; өөрчлөгдөөгүй бол 304)  |
-| `GET /api/buildings/:id/sensors`              | Мэдрэгчийн жагсаалт (тоон id, байрлал)                 |
-| `POST /api/buildings/:id/sensors`             | Мэдрэгч нэмэх `{ areaCode, metric, position }` 🔑      |
-| `PUT /api/buildings/:id/sensors/:sensorId`    | Мэдрэгч зөөх `{ position }` 🔑                         |
-| `DELETE /api/buildings/:id/sensors/:sensorId` | Мэдрэгч устгах 🔑                                      |
-| `POST /api/buildings/:id/readings`            | 100 snapshot-ийн шахсан багц (binary) 🔑               |
-| `GET /api/buildings/:id/readings`             | Сүүлийн багцууд (хэмжээ, шахалт)                       |
-| `GET /api/buildings/:id/readings/:batchId`    | Багцыг задалж утгын цуваа (`?sensor=F07-A-co2`)        |
+| Endpoint                                         | Хариу                                                  |
+| ------------------------------------------------ | ------------------------------------------------------ |
+| `GET /api/health`                                | `{ "ok": true }`                                       |
+| `GET /api/buildings`                             | Барилгын жагсаалт (тоон id, нэр, давхрын тоо)          |
+| `GET /api/buildings/:id`                         | Барилгын нэр, давхар бүрийн тоон id, нэр ба бүсийн тоо |
+| `GET /api/buildings/:id/config`                  | Барилгын бүтэн тохиргоо (ETag; өөрчлөгдөөгүй бол 304)  |
+| `GET /api/buildings/:id/sensors`                 | Мэдрэгчийн жагсаалт (тоон id, байрлал)                 |
+| `POST /api/buildings/:id/sensors`                | Мэдрэгч нэмэх `{ areaCode, metric, position }` 🔑      |
+| `PUT /api/buildings/:id/sensors/:sensorId`       | Мэдрэгч зөөх `{ position }` 🔑                         |
+| `DELETE /api/buildings/:id/sensors/:sensorId`    | Мэдрэгч устгах 🔑                                      |
+| `POST /api/buildings/:id/readings`               | 100 snapshot-ийн шахсан багц (binary) 🔑               |
+| `GET /api/buildings/:id/readings`                | Сүүлийн багцууд (хэмжээ, шахалт)                       |
+| `GET /api/buildings/:id/readings/:batchId`       | Багцыг задалж утгын цуваа (`?sensor=F07-A-co2`)        |
+| `PUT /api/buildings/:id/floors/:floorId/plan`    | Давхрын зураг PNG/JPEG/WebP ≤ 5 MB (R2) 🔑             |
+| `GET /api/buildings/:id/floors/:floorId/plan`    | Давхрын зураг (ETag; өөрчлөгдөөгүй бол 304)            |
+| `DELETE /api/buildings/:id/floors/:floorId/plan` | Давхрын зураг устгах 🔑                                |
 
 `GET /api/buildings/:id/ws` — шууд холболт (WebSocket, Durable Object): өөр дэлгэцийн удирдлагын команд ба
 мэдрэгчийн өөрчлөлтийн мэдэгдэл. Header-т «Шууд холболт: N дэлгэц» гэж харагдана; холболтгүй үед симуляци хэвээр.

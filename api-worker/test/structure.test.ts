@@ -46,6 +46,14 @@ describe('api-worker-ийн давхарга', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('R2 (файлын сан) зөвхөн services/-ээс — routes/ ба db/ файлд шууд хандахгүй (D133)', () => {
+    const offenders = files
+      .filter((file) => ['routes', 'db', 'http'].includes(folderOf(file.path)))
+      .filter((file) => /from '\.\.\/storage\//.test(file.text))
+      .map((file) => file.path);
+    expect(offenders).toEqual([]);
+  });
+
   it('index.ts нь зөвхөн эхлэх цэг (30 мөрөөс бага)', () => {
     const entry = files.find((file) => file.path === 'index.ts');
     expect(entry?.text.split('\n').length).toBeLessThan(30);

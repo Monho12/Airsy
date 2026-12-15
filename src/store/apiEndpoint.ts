@@ -1,10 +1,11 @@
 // Backend (Cloudflare Worker, D105)-ийн хаяг ба харуулах барилга — бүх feature-ийн REST adapter нэг газраас уншина
-// (feature хооронд импорт хориотой, §9.3). Локал `wrangler dev`-ээр турших бол `.env.local`-д
-// `VITE_API_URL=http://127.0.0.1:8787` гэж бичнэ.
+// (feature хооронд импорт хориотой, §9.3).
+//
+// Monolith (D132): frontend-ийг API-тай нэг Worker буцаадаг тул анхдагч хаяг нь хоосон — `/api/...` гэж хуудасныхаа
+// хаяг руу (same-origin) дуудна, CORS хэрэггүй. Локал `npm run dev` (Vite)-д `/api`-г Vite өөрөө Worker руу дамжуулна
+// (vite.config.ts → server.proxy). Өөр хаягтай backend руу шууд дуудах бол `.env.local`-д `VITE_API_URL=...`.
 
-/** Deploy хийсэн API Worker (D105) */
-export const DEFAULT_API_URL = 'https://aeris-api.oorgilmojo.workers.dev';
-export const API_URL = import.meta.env.VITE_API_URL ?? DEFAULT_API_URL;
+export const API_URL = import.meta.env.VITE_API_URL ?? '';
 
 /**
  * Харуулах барилгын тоон id (D107; өгөгдлийн сангийн `buildings.id`). Одоогоор нэг барилга (seed-ийн 1);
