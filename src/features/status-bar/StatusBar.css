@@ -212,7 +212,15 @@
   color: var(--color-on-fill);
 }
 
-.auto-mode__toggle--on:hover {
-  /* .ui-button:hover-ийн surface-2 дэвсгэрийг дарна — on-fill бичвэр зөвхөн accent дээр шалгагдсан (§8.3) */
-  background: var(--color-accent);
+/* .ui-button-ийн hover/дарах дэвсгэрийг дарна: асаалттай үед accent-strong руу тодорно (on-fill 13.23:1, тест) —
+   өмнө нь hover-т ямар ч өөрчлөлтгүй байв */
+.ui-button.auto-mode__toggle--on:hover,
+.ui-button.auto-mode__toggle--on:active:not(:disabled) {
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-strong);
+}
+
+/* Сонголтын талбар дээр очиход хүрээ тодорно (.ui-select-тэй ижил) */
+.sim-controls__speed:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
 }

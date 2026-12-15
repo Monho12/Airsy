@@ -79,7 +79,17 @@
   text-align: left;
 }
 
-.floor-details__table tbody tr[data-selected] {
+/* Мөрийг дарж бүс сонгодог тул мөр бүхэлдээ hover-т тодорно (surface-2: бүх нүдний өнгө матрицад тэнцэнэ) */
+.floor-details__table tbody tr:has(.floor-details__area-button) {
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+.floor-details__table tbody tr:has(.floor-details__area-button):hover {
+  background: var(--color-surface-2);
+}
+
+.floor-details__table tbody tr[data-selected],
+.floor-details__table tbody tr[data-selected]:hover {
   background: var(--color-accent-subtle);
 }
 
@@ -128,9 +138,11 @@
   font-weight: var(--font-weight-semibold);
 }
 
+/* Холболтгүй / буруу «—»: offline өнгө зөвхөн тэмдэгт (§8.3) — сонгосон мөрний accent-subtle дээр 3.62:1 болж бичвэрийн
+   босгод хүрдэггүй байв. text-muted surface-1 дээр 5.79, сонгосон мөрөнд 4.58. */
 .floor-details__cell[data-status='offline'],
 .floor-details__cell[data-status='invalid'] {
-  color: var(--color-status-offline);
+  color: var(--color-text-muted);
 }
 
 /* Хуучирсан утга: тоо хэвээр, доогуур цэгэн зураас (FR-M5) */

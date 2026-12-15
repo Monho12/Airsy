@@ -24,9 +24,15 @@
   padding: 0 var(--space-2);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: var(--color-surface-2);
+  /* Бусад оролтын талбартай ижил surface-3 (§8.3: text-primary 13.38:1) */
+  background: var(--color-surface-3);
   color: var(--color-text-primary);
   font: inherit;
+  transition: border-color var(--motion-fast) var(--ease-standard);
+}
+
+.sensor-editor__token input:hover {
+  border-color: var(--color-text-muted);
 }
 
 .sensor-editor__list {

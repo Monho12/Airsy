@@ -175,11 +175,20 @@
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-standard);
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    scale var(--motion-fast) var(--ease-standard);
 }
 
 .ui-button:hover {
   background: var(--color-surface-2);
+}
+
+/* Дарах мөчийн хариу: товч бага зэрэг шахагдана (бүх товчинд ижил; хөдөлгөөн багасгах үед шууд) */
+.ui-button:active:not(:disabled) {
+  background: var(--color-surface-3);
+  scale: 0.97;
 }
 
 .ui-button:disabled {
@@ -199,8 +208,10 @@
   color: var(--color-on-fill);
 }
 
-.ui-button--danger:hover {
-  background: var(--color-status-critical-fill);
+/* Hover-т дүүргэлт цайвар critical болно (on-fill 7.38:1, §8.3) — өмнө нь hover-т өөрчлөлт бараг харагддаггүй байв */
+.ui-button--danger:hover,
+.ui-button--danger:active:not(:disabled) {
+  background: var(--color-status-critical);
   border-color: var(--color-status-critical);
 }
 
@@ -214,6 +225,26 @@
   justify-content: center;
   padding: var(--space-4);
   background: rgba(0, 0, 0, 0.6);
+  animation: ui-dialog-fade var(--motion-base) var(--ease-standard);
+}
+
+/* Dialog гарч ирэх: backdrop бүдгэрч, хайрцаг 4 px доороос зөөлөн гарна. Хөдөлгөөн багасгах үед токен 0 ms тул шууд. */
+.ui-dialog__backdrop > .ui-dialog {
+  animation: ui-dialog-enter var(--motion-slow) var(--ease-standard);
+}
+
+@keyframes ui-dialog-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-dialog-enter {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+    scale: 0.98;
+  }
 }
 
 .ui-dialog {
@@ -281,6 +312,13 @@
   color: var(--color-text-primary);
   font: inherit;
   font-size: var(--font-size-13);
+  cursor: pointer;
+  transition: border-color var(--motion-fast) var(--ease-standard);
+}
+
+/* Талбар дээр очиход хүрээ тодорно — бүх сонголтын талбарт ижил (төхөөрөмж, хурд, шүүлт) */
+.ui-select:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
 }
 
 /* Шүүлтийн мөр: талбарууд мөрөөр, жижиг дэлгэцэнд дараагийн мөрөнд шилжинэ */
@@ -323,6 +361,10 @@
 .ui-filter-disclosure__toggle:hover {
   background: var(--color-surface-2);
   color: var(--color-text-primary);
+}
+
+.ui-filter-disclosure__toggle:active {
+  background: var(--color-surface-3);
 }
 
 .ui-filter-disclosure__count {

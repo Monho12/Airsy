@@ -63,9 +63,17 @@
   font: inherit;
   font-size: var(--font-size-13);
   cursor: pointer;
+  transition: border-color var(--motion-fast) var(--ease-standard);
 }
 
+/* Сонголтын талбар дээр очиход хүрээ тодорно (.ui-select-тэй ижил) */
+.device-list__select:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+}
+
+/* Яаралтай байдлын түгжээ: идэвхгүй гэдэг нь харагдана (шалтгааныг доорх тайлбар хэлнэ) */
 .device-list__select:disabled {
+  color: var(--color-text-secondary);
   cursor: not-allowed;
 }
 
