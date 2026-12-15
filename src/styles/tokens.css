@@ -66,6 +66,41 @@
   --motion-base: 200ms;
   --motion-slow: 320ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---------- Шилэн гадаргуу (D129) ----------
+   * Гулсаж гарч ирдэг хэсгүүд (ирмэгийн самбар, бариул, симуляцийн самбар, dialog, 3D карт, байрлуулах мөр) Apple-ийн
+   * шил шиг: ард байгаа 3D бүдгэрч харагдана. Анхдагч утга нь тунгалаг бус surface-1 — backdrop-filter дэмждэггүй
+   * хөтөч ба «тунгалаг байдлыг багасга» тохиргоонд энэ үлдэнэ. Доорх @supports-д л шил асна. */
+  --glass-bg: var(--color-surface-1);
+  --glass-backdrop: none;
+  --glass-edge: var(--color-border);
+  /* Дээд захын нимгэн гэрэл — шилний ирмэгт тусах гэрлийг дуурайна (зураг зурах зардалгүй, зөвхөн сүүдэр) */
+  --glass-sheen: inset 0 1px 0 rgb(242 244 247 / 0.06);
+}
+
+/*
+ * Шил асах нөхцөл. Ачааллыг бага байлгах дүрэм:
+ *   - blur-ийн радиус дунд зэрэг (16 px) — зардал нь радиус × талбайтай пропорциональ;
+ *   - blur-ийг хэзээ ч анимацлахгүй, зөвхөн самбар өөрөө transform-оор гулсна (compositor дээр);
+ *   - бүтэн дэлгэцийн давхарга (dialog-ийн backdrop) бүдгэрүүлэхгүй, зөвхөн жижиг гадаргуу.
+ * brightness(0.6) нь ард байгаа хамгийн тод өнгийг ч бараан болгож, бичвэрийн контрастыг баталгаажуулна
+ * (`tooling/tokens-contrast.test.ts` — шилэн гадаргуу). Шилний өнгө = surface-1 (#14171d) 80%.
+ */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-bg: rgb(20 23 29 / 0.8);
+    --glass-backdrop: blur(16px) saturate(140%) brightness(0.6);
+    --glass-edge: rgb(242 244 247 / 0.09);
+  }
+}
+
+/* «Тунгалаг байдлыг багасга» эсвэл «Контраст нэмэх» тохиргоотой үед шилгүй, тунгалаг бус гадаргуу */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --glass-bg: var(--color-surface-1);
+    --glass-backdrop: none;
+    --glass-edge: var(--color-border);
+  }
 }
 
 /* Хөдөлгөөн багасгах тохиргоо: шилжилтийг бараг агшин зуурын болгоно (§8.5) */
