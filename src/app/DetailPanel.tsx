@@ -1,6 +1,7 @@
 // Баруун гулсах самбарын агуулга (D121): табаар нэг л хэсэг харагдана — урт жагсаалт гүйлгэхгүй (хөгжүүлэгчийн
 // хүсэлт: «баруун самбарт гүйлгэлтгүй, давтагдсан шошгогүй»). Табууд WAI-ARIA tabs: ←/→, Home/End; идэвхтэй таб л
 // Tab-аар хүрнэ. Зөвхөн идэвхтэй табын агуулгыг mount хийнэ (график ба жагсаалтыг дэмий зурахгүй).
+import { Bell, Fan, History as HistoryIcon, Layers, Radar, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, type ComponentType, type KeyboardEvent } from 'react';
 
 import { mn } from '@/domain/i18n/mn';
@@ -28,12 +29,13 @@ function History() {
   );
 }
 
-const TABS: readonly { key: DetailTab; Panel: ComponentType }[] = [
-  { key: 'floor', Panel: FloorDetails },
-  { key: 'devices', Panel: DeviceList },
-  { key: 'alerts', Panel: AlertList },
-  { key: 'history', Panel: History },
-  { key: 'sensors', Panel: SensorEditor },
+// Таб бүр дүрс + бичвэртэй (UI өнгөлгөө): нарийн самбарт ч нүдээр хурдан олно, бичвэр нь утгыг хэлнэ
+const TABS: readonly { key: DetailTab; Panel: ComponentType; Icon: LucideIcon }[] = [
+  { key: 'floor', Panel: FloorDetails, Icon: Layers },
+  { key: 'devices', Panel: DeviceList, Icon: Fan },
+  { key: 'alerts', Panel: AlertList, Icon: Bell },
+  { key: 'history', Panel: History, Icon: HistoryIcon },
+  { key: 'sensors', Panel: SensorEditor, Icon: Radar },
 ];
 
 export function DetailPanel({ open }: { open: boolean }) {
@@ -77,7 +79,7 @@ export function DetailPanel({ open }: { open: boolean }) {
   return (
     <div className="detail-panel">
       <div className="detail-tabs" role="tablist" aria-label={t.label}>
-        {TABS.map(({ key }, index) => {
+        {TABS.map(({ key, Icon }, index) => {
           const selected = key === active;
           return (
             <button
@@ -95,12 +97,15 @@ export function DetailPanel({ open }: { open: boolean }) {
               onClick={() => setTab(key)}
               onKeyDown={(event) => onKeyDown(event, index)}
             >
-              {t[key]}
-              {key === 'alerts' && openAlerts > 0 && (
-                <span className="detail-tabs__count" aria-label={t.alertsCount(openAlerts)}>
-                  {openAlerts}
-                </span>
-              )}
+              <span className="detail-tabs__icon">
+                <Icon size={16} aria-hidden="true" focusable="false" />
+                {key === 'alerts' && openAlerts > 0 && (
+                  <span className="detail-tabs__count" aria-label={t.alertsCount(openAlerts)}>
+                    {openAlerts}
+                  </span>
+                )}
+              </span>
+              <span className="detail-tabs__text">{t[key]}</span>
             </button>
           );
         })}

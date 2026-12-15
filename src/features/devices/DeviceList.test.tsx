@@ -72,15 +72,15 @@ beforeEach(() => {
 afterEach(() => registerRuntime(null));
 
 describe('DeviceList — гар удирдлага', () => {
-  it('dropdown-оор өөр төлөв сонгоход device/setManual илгээнэ', async () => {
+  it('түвшний хэмжүүрээс өөр түвшин дарахад device/setManual илгээнэ', async () => {
     const { runtime, dispatch } = fakeRuntime();
     registerRuntime(runtime);
     const user = setup();
-    const select = screen.getByRole('combobox', {
+    const meter = screen.getByRole('radiogroup', {
       name: mn.devices.manualSelectLabel(mn.devices.deviceName('supply_fan', 'F02')),
     });
-    expect(within(select).getAllByRole('option')).toHaveLength(5);
-    await user.selectOptions(select, 'BOOST');
+    expect(within(meter).getAllByRole('radio')).toHaveLength(5);
+    await user.click(within(meter).getByRole('radio', { name: mn.devices.fanLevel.BOOST }));
     expect(dispatch).toHaveBeenCalledWith({
       type: 'device/setManual',
       deviceId: 'F02-SF',
@@ -120,18 +120,20 @@ describe('DeviceList — гар удирдлага', () => {
     const { runtime } = fakeRuntime({ ok: false, reason: mn.control.manualBlockedByEmergency });
     registerRuntime(runtime);
     const user = setup();
-    const select = screen.getAllByRole('combobox')[0]!;
-    await user.selectOptions(select, 'HIGH');
+    const meter = screen.getAllByRole('radiogroup')[0]!;
+    await user.click(within(meter).getByRole('radio', { name: mn.devices.fanLevel.BOOST }));
     expect(await screen.findByRole('alert')).toHaveTextContent(mn.control.manualBlockedByEmergency);
   });
 
-  it('яаралтай горимд dropdown идэвхгүй ба тайлбартай', () => {
+  it('яаралтай горимд хэмжүүр идэвхгүй ба тайлбартай', () => {
     registerRuntime(fakeRuntime().runtime);
     setup((s) => ({
       ...s,
       devices: { ...s.devices, 'F02-SF': { ...s.devices['F02-SF']!, mode: 'emergency' } },
     }));
-    expect(screen.getAllByRole('combobox')[0]).toBeDisabled();
+    for (const radio of within(screen.getAllByRole('radiogroup')[0]!).getAllByRole('radio')) {
+      expect(radio).toBeDisabled();
+    }
     expect(screen.getByText(mn.devices.emergencyLockNote)).toBeVisible();
   });
 });

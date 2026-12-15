@@ -1,5 +1,5 @@
 // Төлөвийн мөр ба симуляцийн удирдлага (FR-S1, §8.2, §8.5, §8.7, §9.4, D74).
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -91,30 +91,30 @@ describe('StatusBar — симуляцийн удирдлага', () => {
     expect(screen.getByRole('status')).not.toHaveClass('sim-live--pulse');
   });
 
-  it('хурдны dropdown (§8.2 `1× ▾`): 1×, 2×, 5×, 10×; сонгоход setSpeed илгээнэ', async () => {
+  it('хурдны сегмент сонголт: 1×, 2×, 5×, 10×; дарахад setSpeed илгээнэ', async () => {
     const { runtime, dispatch } = fakeRuntime();
     registerRuntime(runtime);
     applySnapshot(snapshotWith({ running: true, speed: 1 }));
     render(<SimulationTransport />);
 
-    const select = screen.getByRole('combobox', { name: text.speed });
-    expect(select).toHaveValue('1');
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
-      '1×',
-      '2×',
-      '5×',
-      '10×',
-    ]);
-    await userEvent.selectOptions(select, '5');
+    const group = screen.getByRole('radiogroup', { name: text.speed });
+    const radios = within(group).getAllByRole('radio');
+    expect(radios.map((r) => r.textContent)).toEqual(['1×', '2×', '5×', '10×']);
+    expect(within(group).getByRole('radio', { name: '1×' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await userEvent.click(within(group).getByRole('radio', { name: '5×' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'simulation/setSpeed', speed: 5 });
   });
 
-  it('snapshot-ийн хурд өөрчлөгдөхөд dropdown дагана (шинэ төлөв subscribe-аар ирнэ)', () => {
+  it('snapshot-ийн хурд өөрчлөгдөхөд сонголт дагана (шинэ төлөв subscribe-аар ирнэ)', () => {
     registerRuntime(fakeRuntime().runtime);
     applySnapshot(snapshotWith({ running: true, speed: 1 }));
     render(<SimulationTransport />);
     act(() => applySnapshot(snapshotWith({ running: true, speed: 10 })));
-    expect(screen.getByRole('combobox', { name: text.speed })).toHaveValue('10');
+    expect(screen.getByRole('radio', { name: '10×' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: '1×' })).toHaveAttribute('aria-checked', 'false');
   });
 
   it('татгалзсан командын Монгол шалтгааныг харуулна (§9.4)', async () => {
