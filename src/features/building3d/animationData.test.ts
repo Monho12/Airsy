@@ -16,7 +16,6 @@ import {
   floorEmphasis,
   PATH_SPEED_RANGE,
   PATH_SPEED_STEP,
-  pathArea,
   pathLength,
   pathStreamlineCount,
   STREAMLINE_EMPHASIS,
@@ -119,10 +118,12 @@ describe('агаарын урсгалын зам (§5.1.1)', () => {
     const airflow = createAirflowLayout(config, createBuildingLayout(config));
     expect(airflow).toHaveLength(12);
     const f3 = airflow.find((f) => f.floorId === 'F03')!;
-    // 2 бүсийн зам + 6 өрөөний зам (D87); лоббид зөвхөн бүсийн зам
-    expect(f3.paths).toHaveLength(8);
-    expect(airflow.find((f) => f.floorId === 'F01')!.paths).toHaveLength(2);
-    expect(f3.paths[0]!.points[0]!.y).toBeCloseTo(2 * config.building.floorHeight + 2.8);
+    // D128: бүс тус бүр 2 зам (4) + өрөө 6 (сервер CRAC-тай) + босоо суваг 2; лобби давхарт өрөөгүй
+    expect(f3.paths).toHaveLength(12);
+    expect(airflow.find((f) => f.floorId === 'F01')!.paths).toHaveLength(6);
+    // Агуулахад урсгалгүй — зам хасагдана
+    expect(airflow.find((f) => f.floorId === 'F07')!.paths).toHaveLength(11);
+    expect(f3.paths[0]!.points[0]!.y).toBeCloseTo(2 * config.building.floorHeight + 2.95);
   });
 });
 
@@ -153,10 +154,11 @@ describe('урсгалын шугамын geometry (D85)', () => {
     }
   });
 
-  it('шугам supply-аас эхэлж exhaust-д дуусна; давхрын шал ба таазны хооронд', () => {
+  it('шугам замын эхнээс эхэлж төгсгөлд дуусна; давхрын шал ба таазны хооронд', () => {
     const lastVertex = (STREAMLINE_SEGMENTS + 1) * 2 - 1;
-    expect(data.position[0]).toBeCloseTo(-14, 0);
-    expect(data.position[lastVertex * 3]).toBeCloseTo(14, 0);
+    const first = floors[0]!.paths[0]!.points;
+    expect(data.position[0]).toBeCloseTo(first[0]!.x, 0);
+    expect(data.position[lastVertex * 3]).toBeCloseTo(first.at(-1)!.x, 0);
     expect(data.along[0]).toBe(0);
     expect(data.along[lastVertex]).toBe(1);
     const f3 = floors.findIndex((f) => f.floorId === 'F03');
@@ -225,19 +227,10 @@ describe('өрөө бүрийн урсгал (D126)', () => {
     expect(pathStreamlineCount(1, 2)).toBe(STREAMLINES_PER_PATH);
   });
 
-  it('замыг өрөөтэй нь холбоно (оффисын бүс, буланд өрөө, арын өрөө)', () => {
-    const f03 = config.floors.F03!;
-    const ids = [...f03.ventilation.airflowPaths, ...f03.interior.airflowPaths].map(
-      (path) => pathArea(config, 'F03', path)?.id,
-    );
-    expect(ids.slice(0, 2)).toEqual(['F03-A', 'F03-B']);
-    expect(new Set(ids.slice(2, 6))).toEqual(new Set(['F03-C', 'F03-D', 'F03-E', 'F03-F']));
-    expect(ids.slice(6)).toEqual(['F03-G', 'F03-H']);
-    const f01 = config.floors.F01!;
-    expect(f01.ventilation.airflowPaths.map((path) => pathArea(config, 'F01', path)?.id)).toEqual([
-      'F01-A',
-      'F01-B',
-    ]);
+  it('бүсийн урсгалыг замуудад хуваана: хоёр замтай бүс бүр нь бага нягттай', () => {
+    const area = config.areas['F03-B']!;
+    expect(areaPathFlow(config, area, 2).density).toBeLessThan(areaPathFlow(config, area).density);
+    expect(areaPathFlow(config, area, 2).speed).toBe(areaPathFlow(config, area).speed);
   });
 
   it('шугамын тоо м³/ц-аар, хурд агаар солилтоор: кафе > оффис; лобби олон шугамтай ч удаан', () => {
@@ -259,8 +252,8 @@ describe('өрөө бүрийн урсгал (D126)', () => {
   it('сервер ба агуулах урсгалгүй; ариун цэврийн өрөө, гал тогоо тусдаа сэнстэй', () => {
     expect(flowOf('F03-F')).toMatchObject({ kind: 'none', density: 0 });
     expect(flowOf('F07-F')).toMatchObject({ kind: 'none', density: 0 });
-    expect(flowOf('F03-G').kind).toBe('exhaust');
-    expect(flowOf('F03-H').kind).toBe('exhaust');
+    expect(flowOf('F03-G').kind).toBe('dedicated');
+    expect(flowOf('F03-H').kind).toBe('dedicated');
     expect(flowOf('F03-G').density).toBeGreaterThan(0);
   });
 
@@ -279,10 +272,11 @@ describe('өрөө бүрийн урсгал (D126)', () => {
 
   it('ижил LOW түвшинд давхар бүр өөр: лобби/кафе давхар оффисоос олон шугамтай', () => {
     const low = fanAirflow.LOW;
+    // Үндсэн хоёр бүсийн (A, B) 4 зам
     const ventilationLines = (floorId: string) =>
       floors
         .find((f) => f.floorId === floorId)!
-        .paths.slice(0, 2)
+        .paths.slice(0, 4)
         .reduce((sum, path) => sum + pathStreamlineCount(low, path.flow.density), 0);
     expect(ventilationLines('F01')).toBeGreaterThan(ventilationLines('F07'));
     expect(ventilationLines('F11')).toBeGreaterThan(ventilationLines('F07'));
@@ -292,9 +286,10 @@ describe('өрөө бүрийн урсгал (D126)', () => {
     const data = createStreamlineData(floors);
     expect(data.density).toHaveLength(data.side.length);
     expect(data.speed).toHaveLength(data.side.length);
-    expect(data.exhaust).toHaveLength(data.side.length);
-    expect(data.exhaust.some((e) => e === 1)).toBe(true);
-    expect(data.density.some((d) => d === 0)).toBe(true);
+    expect(data.dedicated).toHaveLength(data.side.length);
+    expect(data.dedicated.some((e) => e === 1)).toBe(true);
+    // Урсгалгүй (агуулах) зам geometry-д орохгүй
+    expect(data.density.every((d) => d > 0)).toBe(true);
     expect(new Set(data.speed).size).toBeGreaterThan(2);
   });
 });
