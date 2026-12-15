@@ -130,14 +130,23 @@
  * зөвхөн compositor-ын хөдөлгөөн. Хаагдсаны дараа `visibility: hidden` — шилний blur огт тооцоологдохгүй.
  */
 .sim-drawer {
+  /* Хөвөх шилэн хуудас (D134): header-ийн доор 8 px зайтай, «Симуляци» товчны талд, бүх талдаа бөөрөнхий хүрээтэй.
+     Өмнө нь бүтэн өргөнөөр header-т наалдаж, header-ийн доод зураас + самбарын хүрээ + дээд захын гэрэл гурвуулаа
+     нэг дор давхарлан бохир зураас шиг харагддаг байв. */
+  --sim-drawer-gap: var(--space-2);
+  --sim-drawer-inset: var(--space-3);
+
   position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
+  top: calc(100% + var(--sim-drawer-gap));
+  right: var(--sim-drawer-inset);
   z-index: 0;
+  width: min(960px, calc(100% - 2 * var(--sim-drawer-inset)));
   visibility: hidden;
-  border-bottom: 1px solid var(--glass-edge);
-  transform: translateY(-100%);
+  overflow: hidden;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-xl);
+  /* Хаалттай үед бүхэлдээ header-ийн ард (header тунгалаг бус, z-index 1) */
+  transform: translateY(calc(-100% - var(--sim-drawer-gap)));
   transition:
     transform var(--motion-slow) cubic-bezier(0.16, 1, 0.3, 1),
     visibility 0s linear var(--motion-slow);
@@ -147,7 +156,7 @@
   visibility: visible;
   /* Нээлттэй үед transform байхгүй — доторх dialog (position: fixed) дэлгэцэд тулгуурлана */
   transform: none;
-  box-shadow: 0 16px 32px rgb(0 0 0 / 0.35);
+  box-shadow: var(--glass-shadow);
   transition: transform var(--motion-slow) cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -157,6 +166,7 @@
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: var(--glass-bg);
   box-shadow: var(--glass-sheen);
   backdrop-filter: var(--glass-backdrop);
@@ -230,6 +240,10 @@
   .sim-toggle {
     min-height: 36px;
   }
+
+  .sim-drawer {
+    --sim-drawer-inset: var(--space-2);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -246,7 +260,11 @@
 /* ---------- 3D тайз ба шудрах самбарууд (D121) ---------- */
 .shell-stage {
   --drawer-left-width: 112px;
-  --drawer-right-width: min(384px, calc(100vw - 48px));
+  /* Хөвөх самбар (D134): тайзны захаас inset зайтай; бариул самбараас gap зайтай тусдаа шилэн товч.
+     Утсан дээр баруун самбар + бариул + зай дэлгэцэнд багтах ёстой: W ≤ 100vw − 2·inset − gap − бариул. */
+  --drawer-inset: var(--space-3);
+  --drawer-gap: var(--space-2);
+  --drawer-right-width: min(384px, calc(100vw - 64px));
   --drawer-handle-width: 28px;
   --drawer-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -293,23 +311,23 @@
 /* Хаалттай самбар тайзаас гадна байна; бариул ба захын шудрах зурвас хайрцгийн гадна талд — дэлгэцийн захад үлдэнэ */
 .side-drawer {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: var(--drawer-inset);
+  bottom: var(--drawer-inset);
   z-index: 2;
   display: flex;
   transition: transform var(--motion-slow) var(--drawer-ease);
 }
 
 .side-drawer--left {
-  left: 0;
+  left: var(--drawer-inset);
   width: var(--drawer-left-width);
-  transform: translateX(-100%);
+  transform: translateX(calc(-100% - var(--drawer-inset)));
 }
 
 .side-drawer--right {
-  right: 0;
+  right: var(--drawer-inset);
   width: var(--drawer-right-width);
-  transform: translateX(100%);
+  transform: translateX(calc(100% + var(--drawer-inset)));
 }
 
 .side-drawer[data-open='true'] {
@@ -342,9 +360,10 @@
   width: var(--drawer-handle-width);
   min-height: 72px;
   padding: var(--space-2) 0;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-lg);
   background: var(--glass-bg);
-  box-shadow: var(--glass-sheen);
+  box-shadow: var(--glass-sheen), var(--glass-shadow);
   backdrop-filter: var(--glass-backdrop);
   -webkit-backdrop-filter: var(--glass-backdrop);
   color: var(--color-text-secondary);
@@ -356,16 +375,13 @@
     border-color var(--motion-fast) var(--ease-standard);
 }
 
+/* Бариул нь самбараас тусдаа хөвөх шилэн товч: хаалттай үед дэлгэцийн захаас gap зайтай */
 .side-drawer--left .side-drawer__handle {
-  left: 100%;
-  border-left: 0;
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  left: calc(100% + var(--drawer-gap));
 }
 
 .side-drawer--right .side-drawer__handle {
-  right: 100%;
-  border-right: 0;
-  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  right: calc(100% + var(--drawer-gap));
 }
 
 .side-drawer__handle:hover,
@@ -391,6 +407,9 @@
 .side-drawer__panel {
   position: relative;
   display: flex;
+  overflow: hidden;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-xl);
   flex-direction: column;
   flex: 1 1 auto;
   min-width: 0;
@@ -406,6 +425,7 @@
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: var(--glass-bg);
   box-shadow: var(--glass-sheen);
   backdrop-filter: var(--glass-backdrop);
@@ -417,16 +437,8 @@
   position: relative;
 }
 
-.side-drawer--left .side-drawer__panel {
-  border-right: 1px solid var(--glass-edge);
-}
-
-.side-drawer--right .side-drawer__panel {
-  border-left: 1px solid var(--glass-edge);
-}
-
 .side-drawer[data-open='true'] .side-drawer__panel {
-  box-shadow: 0 0 32px rgb(0 0 0 / 0.45);
+  box-shadow: var(--glass-shadow);
 }
 
 .side-drawer__head {
@@ -622,7 +634,10 @@
 
 @media (max-width: 767px) {
   .shell-stage {
+    --drawer-inset: var(--space-2);
+    --drawer-gap: 6px;
     --drawer-left-width: 104px;
+    --drawer-right-width: min(384px, calc(100vw - 56px));
     --drawer-handle-width: 32px;
   }
 
