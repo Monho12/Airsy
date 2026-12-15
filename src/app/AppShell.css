@@ -20,6 +20,9 @@
 
 /* ---------- Дээд төлөвийн мөр ---------- */
 .shell-header {
+  /* Симуляцийн самбар header-ийн доороос гулсаж гарна (D129) — header түүний дээр */
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -120,25 +123,54 @@
   transform: rotate(180deg);
 }
 
-/* Гулсах самбар: grid-ийн мөр 0fr → 1fr — өндрийг хэмжихгүйгээр зөөлөн нээгдэнэ */
+/*
+ * Гулсах самбар (D129): 3D тайзны дээгүүр давхарлаж, header-ийн доороос transform-оор гулсаж гарна. Өмнө нь урсгал
+ * дотор grid-ийн мөрөөр (0fr → 1fr) өндрөө өсгөж, тайзыг доош түлхдэг байсан тул нээх/хаах 320 ms-ийн турш 3D canvas
+ * кадр бүрт хэмжээгээ сольж (WebGL буфер дахин үүсгэж) CPU/GPU-г ачаалдаг байв. Одоо layout өөрчлөгдөхгүй,
+ * зөвхөн compositor-ын хөдөлгөөн. Хаагдсаны дараа `visibility: hidden` — шилний blur огт тооцоологдохгүй.
+ */
 .sim-drawer {
-  display: grid;
-  grid-template-rows: 0fr;
-  background: var(--color-surface-1);
-  border-bottom: 1px solid transparent;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  visibility: hidden;
+  border-bottom: 1px solid var(--glass-edge);
+  transform: translateY(-100%);
   transition:
-    grid-template-rows var(--motion-slow) cubic-bezier(0.16, 1, 0.3, 1),
-    border-color var(--motion-slow) var(--ease-standard);
+    transform var(--motion-slow) cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear var(--motion-slow);
 }
 
 .sim-drawer[data-open='true'] {
-  grid-template-rows: 1fr;
-  border-bottom-color: var(--color-border);
+  visibility: visible;
+  /* Нээлттэй үед transform байхгүй — доторх dialog (position: fixed) дэлгэцэд тулгуурлана */
+  transform: none;
+  box-shadow: 0 16px 32px rgb(0 0 0 / 0.35);
+  transition: transform var(--motion-slow) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Шил нь тусдаа давхарга (::before): самбар өөрөө backdrop-filter авбал доторх dialog-ийн position: fixed самбарт
+   хоригдоно. Агуулга (.sim-drawer__clip) positioned тул шилний дээр зурагдана. */
+.sim-drawer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-sheen);
+  backdrop-filter: var(--glass-backdrop);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+}
+
+/* Сценарийн dialog нээлттэй үед header-ийн дээр гарна (backdrop бүтэн дэлгэцийг халхална) */
+.sim-drawer:has(.ui-dialog__backdrop) {
+  z-index: 2;
 }
 
 .sim-drawer__clip {
+  position: relative;
   min-height: 0;
-  overflow: hidden;
 }
 
 .sim-drawer__body {
@@ -311,7 +343,10 @@
   min-height: 72px;
   padding: var(--space-2) 0;
   border: 1px solid var(--color-border-strong);
-  background: var(--color-surface-1);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-sheen);
+  backdrop-filter: var(--glass-backdrop);
+  -webkit-backdrop-filter: var(--glass-backdrop);
   color: var(--color-text-secondary);
   cursor: pointer;
   translate: 0 -50%;
@@ -354,20 +389,40 @@
 }
 
 .side-drawer__panel {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   min-width: 0;
-  background: var(--color-surface-1);
   touch-action: pan-y;
 }
 
+/*
+ * Шилэн дэвсгэр (D129) тусдаа давхарга (::before) дээр: самбар өөрөө backdrop-filter авбал доторх dialog
+ * (position: fixed) самбарын хүрээнд хоригдоно. Самбар transform-оор гулсахад шил хамт хөдөлнө; blur-ийн утга
+ * хэзээ ч анимацлагдахгүй. Агуулга positioned тул шилний дээр зурагдана.
+ */
+.side-drawer__panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-sheen);
+  backdrop-filter: var(--glass-backdrop);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+}
+
+.side-drawer__head,
+.side-drawer__body {
+  position: relative;
+}
+
 .side-drawer--left .side-drawer__panel {
-  border-right: 1px solid var(--color-border);
+  border-right: 1px solid var(--glass-edge);
 }
 
 .side-drawer--right .side-drawer__panel {
-  border-left: 1px solid var(--color-border);
+  border-left: 1px solid var(--glass-edge);
 }
 
 .side-drawer[data-open='true'] .side-drawer__panel {

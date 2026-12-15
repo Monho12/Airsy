@@ -24,10 +24,15 @@
   gap: var(--space-2);
   width: 184px;
   padding: var(--space-2) var(--space-3) var(--space-3);
-  background: color-mix(in srgb, var(--color-surface-1) 94%, transparent);
-  border: 1px solid var(--color-border);
+  /* Шилэн гадаргуу (D129): жижиг карт тул blur-ийн зардал бага */
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-backdrop);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+  border: 1px solid var(--glass-edge);
   border-radius: var(--radius-md);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+  box-shadow:
+    var(--glass-sheen),
+    0 2px 8px rgb(0 0 0 / 0.18);
   color: var(--color-text-primary);
   font-size: var(--font-size-12);
   line-height: 1.35;
