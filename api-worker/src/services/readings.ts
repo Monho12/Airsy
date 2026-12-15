@@ -1,5 +1,6 @@
 // Мэдрэгчийн өгөгдлийн шахсан багц (D112). Клиент 100 snapshot-ийг 1 байтаар шахаж (`src/domain/telemetry`),
 // deflate-raw-оор жижигрүүлээд нэг record болгон илгээнэ. Энд: шалгах, хадгалах, буцааж задлах.
+// Хадгалах газар (D133): R2 (FILES) байвал бие нь R2-д, D1-д зөвхөн жижиг мөр; байхгүй бол хуучин аргаар D1-ийн BLOB-д.
 // SQL — `db/readings.ts`, HTTP — `routes/readings.ts`.
 // Value импорт харьцангуй замаар (Worker-ийн bundler `@/` alias-ыг мэдэхгүй).
 import {
@@ -18,16 +19,26 @@ import {
   selectSensorLayout,
   selectStoredBatch,
   type ReadingBatchInfo,
+  type StoredBatchRow,
 } from '../db/readings';
 import { ApiError } from '../errors';
 import { inflateRaw } from '../lib/compression';
+import { deleteObjects, uniqueSuffix, type R2Bucket } from '../storage/r2';
 
 export type { ReadingBatchInfo } from '../db/readings';
 
 /** Шахсан биеийн дээд хэмжээ (байт) */
 export const MAX_COMPRESSED_BYTES = 64 * 1024;
-/** Барилга бүрт хадгалах багцын тоо — хуучныг нь устгана (D1-ийн хэмжээ хязгаартай) */
+/** Бие нь D1-д бол барилга бүрт хадгалах багцын тоо — хуучныг нь устгана (D1-ийн хэмжээ хязгаартай) */
 export const KEEP_BATCHES = 500;
+/**
+ * Бие нь R2-д бол хадгалах багцын тоо (D133). D1-д нэг багц ~100 байт мөр, R2-д ~5 KB: 20 000 багц ≈ 2 MB D1 +
+ * ~100 MB R2 — хоёулаа үнэгүй хязгаарт (D1 5 GB, R2 10 GB) хол дотор.
+ */
+export const KEEP_BATCHES_IN_R2 = 20_000;
+
+/** R2 дахь багцын түлхүүр: `readings/<барилга>/<давтагдахгүй>.bin` */
+const batchKey = (buildingId: number) => `readings/${buildingId}/${uniqueSuffix()}.bin`;
 
 /** D1 BLOB-ийг `ArrayBuffer`, тоон массив (D1), `Uint8Array` (node:sqlite) хэлбэрээр буцааж болно */
 function toBytes(value: unknown): Uint8Array {
@@ -40,6 +51,7 @@ function toBytes(value: unknown): Uint8Array {
 /** POST /api/buildings/:id/readings — шахсан record-ийг шалгаж хадгална */
 export async function saveReadingBatch(
   db: D1Database,
+  files: R2Bucket | undefined,
   buildingId: number,
   compressed: Uint8Array,
 ): Promise<ReadingBatchInfo> {
@@ -70,21 +82,43 @@ export async function saveReadingBatch(
     throw new ApiError(409, 'Sensor layout changed');
   }
 
-  const id = await insertReadingBatch(
-    db,
-    {
-      buildingId,
-      layoutHash: hash,
-      layout,
-      startedAt: header.startedAt,
-      intervalMs: header.intervalMs,
-      frameCount: header.frameCount,
-      sensorCount: header.sensorCount,
-      rawBytes: raw.length,
-      payload: compressed,
-    },
-    KEEP_BATCHES,
-  );
+  const batch = {
+    buildingId,
+    layoutHash: hash,
+    layout,
+    startedAt: header.startedAt,
+    intervalMs: header.intervalMs,
+    frameCount: header.frameCount,
+    sensorCount: header.sensorCount,
+    rawBytes: raw.length,
+  };
+  let id: number;
+  if (files === undefined) {
+    ({ id } = await insertReadingBatch(
+      db,
+      { ...batch, stored: { kind: 'd1', payload: compressed } },
+      KEEP_BATCHES,
+    ));
+  } else {
+    // Эхлээд R2, дараа нь D1-ийн мөр: D1 бүтэлгүйтвэл R2-ийн файлыг буцааж устгана (өнчин файл үлдээхгүй)
+    const key = batchKey(buildingId);
+    await files.put(key, compressed, {
+      httpMetadata: { contentType: 'application/octet-stream' },
+    });
+    let inserted;
+    try {
+      inserted = await insertReadingBatch(
+        db,
+        { ...batch, stored: { kind: 'r2', key, bytes: compressed.length } },
+        KEEP_BATCHES_IN_R2,
+      );
+    } catch (error) {
+      await deleteObjects(files, [key]);
+      throw error;
+    }
+    id = inserted.id;
+    await deleteObjects(files, inserted.removedKeys);
+  }
   return {
     id,
     startedAt: header.startedAt,
@@ -108,6 +142,15 @@ export async function listReadingBatches(
   return batches;
 }
 
+/** Багцын шахсан бие: R2-д бол R2-оос, үгүй бол D1-ийн BLOB */
+async function loadPayload(files: R2Bucket | undefined, row: StoredBatchRow): Promise<Uint8Array> {
+  if (row.payloadKey === null) return toBytes(row.payload);
+  if (files === undefined) throw new ApiError(503, 'File storage is not configured');
+  const object = await files.get(row.payloadKey);
+  if (object === null) throw new ApiError(500, 'Stored batch is missing');
+  return new Uint8Array(await object.arrayBuffer());
+}
+
 export interface DecodedReadingBatch extends ReadingBatchInfo {
   sensors: { id: string; metric: SensorLayoutEntry['metric']; values: (number | null)[] }[];
 }
@@ -115,6 +158,7 @@ export interface DecodedReadingBatch extends ReadingBatchInfo {
 /** GET /api/buildings/:id/readings/:batchId[?sensor=CODE] — багцыг задалж мэдрэгч бүрийн утгын цуваа */
 export async function getReadingBatch(
   db: D1Database,
+  files: R2Bucket | undefined,
   buildingId: number,
   batchId: number,
   sensorCode: string | null,
@@ -123,7 +167,8 @@ export async function getReadingBatch(
   if (row === null) throw new ApiError(404, 'Batch not found');
 
   const layout = JSON.parse(row.layout) as SensorLayoutEntry[];
-  const raw = await inflateRaw(toBytes(row.payload), HEADER_BYTES + layout.length * MAX_FRAMES);
+  const compressed = await loadPayload(files, row);
+  const raw = await inflateRaw(compressed, HEADER_BYTES + layout.length * MAX_FRAMES);
   if (raw === null) throw new ApiError(500, 'Stored batch is corrupt');
   const { series } = decodeBatch(layout, raw);
 

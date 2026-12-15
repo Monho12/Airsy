@@ -2,10 +2,11 @@
   "name": "aeris-api-worker",
   "private": true,
   "version": "0.1.0",
-  "description": "AERIS — энгийн REST API backend (Cloudflare Worker, D105)",
+  "description": "AERIS — нэг Worker: REST API + WebSocket + frontend-ийн файлууд (Cloudflare Worker, D105, D132)",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "node -e \"require('fs').mkdirSync('../dist', { recursive: true })\" && wrangler dev",
+    "predeploy": "node -e \"if (!require('fs').existsSync('../dist/index.html')) { console.error('Frontend-ийн build (../dist) алга: root хавтсанд npm run deploy ажиллуулна уу'); process.exit(1) }\"",
     "deploy": "wrangler deploy",
     "db:seed:generate": "esbuild scripts/generate-seed.ts --bundle --platform=node --format=esm --log-level=warning | node --input-type=module",
     "db:migrate:local": "wrangler d1 migrations apply aeris-db --local",

@@ -76,6 +76,15 @@ describe('realtimeUrl (D110)', () => {
     );
     expect(realtimeUrl('http://127.0.0.1:8787/', 2)).toBe('ws://127.0.0.1:8787/api/buildings/2/ws');
   });
+
+  it('хоосон API хаяг (monolith, D132) → хуудасны өөрийн хаяг', () => {
+    expect(realtimeUrl('', 1, 'https://aeris-api.example.dev')).toBe(
+      'wss://aeris-api.example.dev/api/buildings/1/ws',
+    );
+    expect(realtimeUrl('', 3, 'http://localhost:5173')).toBe(
+      'ws://localhost:5173/api/buildings/3/ws',
+    );
+  });
 });
 
 describe('RealtimeClient (D110)', () => {

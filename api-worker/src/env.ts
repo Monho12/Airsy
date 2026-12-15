@@ -1,5 +1,6 @@
 // Worker-ийн орчин (binding ба тохиргоо) — нэг газар тодорхойлно. Утгууд нь `wrangler.jsonc`-оос ирнэ.
 import type { D1Database } from './db/d1';
+import type { R2Bucket } from './storage/r2';
 
 export interface Env {
   /** Зөвшөөрсөн frontend-ийн origin-ууд, таслалаар тусгаарласан (wrangler.jsonc → vars) */
@@ -13,6 +14,11 @@ export interface Env {
   EDITOR_TOKEN?: string;
   /** Шууд холболтын төв (D110; wrangler.jsonc → durable_objects). Тестэд байхгүй байж болно. */
   HUB?: HubNamespace;
+  /**
+   * Файлын сан R2 (D133; wrangler.jsonc → r2_buckets, binding "FILES"): шахсан хэмжилтийн бие ба давхрын зураг.
+   * Байхгүй бол хэмжилт D1-д (хуучин арга) хадгалагдана, давхрын зурагны endpoint 503 буцаана.
+   */
+  FILES?: R2Bucket;
 }
 
 /** Durable Object namespace-ийн бидний хэрэглэдэг хэсэг (`@cloudflare/workers-types`-гүй, d1.ts-тэй ижил арга) */

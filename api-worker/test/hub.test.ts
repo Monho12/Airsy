@@ -224,6 +224,15 @@ describe('GET /api/buildings/:id/ws ба service event (D110)', () => {
     expect(calls[0]?.headers.get('Upgrade')).toBe('websocket');
   });
 
+  it('monolith (D132): Worker-ийн өөрийн хаягаас (FRONTEND_ORIGINS-д байхгүй ч) upgrade зөвшөөрөгдөнө', async () => {
+    const response = await ws('/api/buildings/1/ws', {
+      Origin: 'https://api.test',
+      Upgrade: 'websocket',
+    });
+    expect(response.status).toBe(204);
+    expect(calls).toHaveLength(1);
+  });
+
   it('origin-гүй/өөр origin → 403, upgrade-гүй → 426, байхгүй барилга → 404', async () => {
     expect((await ws('/api/buildings/1/ws', { Upgrade: 'websocket' })).status).toBe(403);
     expect(

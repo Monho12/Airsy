@@ -1,12 +1,20 @@
-// AERIS API Worker-ийн тохиргоо (D105). Зөвхөн JSON буцаадаг API — HTML-гүй.
+// AERIS Worker-ийн тохиргоо (D105, D132). Нэг Worker = бүх апп (monolith): `/api/*` — энэ Worker-ийн код (JSON API,
+// WebSocket), бусад бүх зам — build хийсэн frontend (`../dist`, Workers static assets).
 {
   "name": "aeris-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-29",
+  // Frontend-ийн файлууд (D132). Эхлээд root-д `npm run build` → `dist/`. Файл таарвал Cloudflare өөрөө буцаана
+  // (Worker ажиллахгүй, үнэгүй); таараагүй зам (`/settings` гэх мэт) → index.html (SPA). `/api` ба `/api/*` л Worker-т.
+  "assets": {
+    "directory": "../dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*"],
+  },
   "vars": {
-    // CORS: энэ origin-уудаас ирсэн хүсэлтэд л хариуг браузер уншихыг зөвшөөрнө (таслалаар).
-    // Deploy хийсний дараа frontend-ийн production хаягийг энд нэмнэ.
-    "FRONTEND_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173,https://airsy.pages.dev"
+    // CORS: энэ origin-уудаас ирсэн хүсэлтэд л хариуг браузер уншихыг зөвшөөрнө (таслалаар). Worker-ийн өөрийн хаяг
+    // (monolith-д frontend) үргэлж зөвшөөрөгдсөн — энд зөвхөн өөр хаягаас дуудах газрууд: локал Vite, хуучин Pages.
+    "FRONTEND_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173,https://airsy.pages.dev",
   },
   // Барилгын өгөгдлийн сан (D107). `npx wrangler d1 create aeris-db` хийгээд гарсан database_id-г энд тавина.
   // Локал (`--local`) ажиллахад id хамаагүй — wrangler өөрийн SQLite файлыг .wrangler/ дотор үүсгэнэ.
@@ -24,4 +32,7 @@
     "bindings": [{ "name": "HUB", "class_name": "BuildingHub" }],
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BuildingHub"] }],
+  // Файлын сан (D133): шахсан хэмжилтийн бие ба давхрын зураг. Bucket-ийг нэг удаа үүсгэнэ:
+  // `npx wrangler r2 bucket create aeris-files` (README-г үз).
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "aeris-files" }],
 }

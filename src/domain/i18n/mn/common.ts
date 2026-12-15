@@ -194,7 +194,7 @@ export const common = {
     startupErrorBody:
       'Барилгын өгөгдөл зөвхөн backend-д (API Worker) байдаг. Worker ажиллаж байгаа эсэхийг шалгаад дахин оролдоно уу.',
     startupErrorHint:
-      'API: https://aeris-api.oorgilmojo.workers.dev (өөр хаяг бол .env.local-ийн VITE_API_URL)',
+      'API: энэ хуудасны /api (локалд npm run dev:api эсвэл .env.local-ийн VITE_API_URL)',
     retry: 'Дахин оролдох',
   },
 } as const;
