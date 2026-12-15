@@ -216,8 +216,9 @@ describe('§8.3 будсан чип дээрх бичвэр (4.5:1)', () => {
 /**
  * Шилэн гадаргуу (D129): гулсаж гардаг самбарын ард 3D тайз харагдана. Хөтөч ард байгаа зургийг
  * `brightness()`-ээр бараантуулж (sRGB суваг бүрийг үржүүлнэ), дээр нь шилний өнгийг (surface-1, alpha) холино.
- * Blur нь өнгийг дунджилдаг тул хамгийн хүнд тохиолдол = 3D-д хэрэглэдэг аль нэг өнгө талбайг бүхэлд нь эзэлсэн үе.
- * Тэр бүх тохиолдолд бичвэр 4.5:1, утга илэрхийлэх UI 3:1-ийг хангана.
+ * Blur (20 px) нь өнгийг дунджилдаг. Том талбай (дэвсгэр, хавтан, хана, ирмэг) blur-ийн цонхыг бүхэлд нь эзэлж
+ * болно; өнгөт жижиг зүйл (мэдрэгч, гарцын хүрээ, урсгалын шугам, шошго) цонхны ≤ 35%-ийг эзэлнэ гэж үзэж,
+ * үлдсэнийг дэвсгэр гэж тооцно (D130). Тэр бүх тохиолдолд бичвэр 4.5:1, утга илэрхийлэх UI 3:1-ийг хангана.
  */
 describe('Шилэн гадаргуу (D129)', () => {
   const supportsBlock = /@supports[^{]*backdrop-filter[^{]*\{\s*:root\s*\{([^}]*)\}/.exec(
@@ -234,15 +235,13 @@ describe('Шилэн гадаргуу (D129)', () => {
   const tintAlpha = Number(glass[4]);
   const dim = Number(brightness[1]);
 
-  it('шилний өнгө нь surface-1', () => {
-    expect(tint).toEqual(color('surface-1'));
+  it('шилний өнгө нь surface-2', () => {
+    expect(tint).toEqual(color('surface-2'));
   });
 
-  // 3D тайзны өнгө (Building3D-ийн дэвсгэр, хана, төлөв, агаарын урсгал, гарц, яаралтай байдал)
-  const sceneColors = [
-    'bg',
-    'surface-3',
-    'border-strong',
+  // 3D тайзны том талбай (дэвсгэр, хавтан, хана) ба жижиг өнгөт зүйл (төлөв, урсгал, гарц, яаралтай тодруулга)
+  const largeFields = ['bg', 'surface-3', 'border-strong'];
+  const smallObjects = [
     'accent',
     'status-normal',
     'status-warning',
@@ -251,8 +250,16 @@ describe('Шилэн гадаргуу (D129)', () => {
     'emergency',
     'exit',
   ];
+  const SMALL_COVERAGE = 0.35;
+  const sceneColors = [...largeFields, ...smallObjects];
+  const blurred = (scene: string): Rgb =>
+    smallObjects.includes(scene) ? blend(color(scene), color('bg'), SMALL_COVERAGE) : color(scene);
   const glassOver = (scene: string): Rgb =>
-    blend(tint, color(scene).map((value) => Math.round(value * dim)) as unknown as Rgb, tintAlpha);
+    blend(
+      tint,
+      blurred(scene).map((value) => Math.round(value * dim)) as unknown as Rgb,
+      tintAlpha,
+    );
 
   const foregrounds: { fg: string; min: number }[] = [
     { fg: 'text-primary', min: TEXT },
