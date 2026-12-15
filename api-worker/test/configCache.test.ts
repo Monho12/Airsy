@@ -1,8 +1,8 @@
 // Тохиргооны cache ба query-ийн зардлын тест (D111): ETag/304, isolate-ийн санах ой, индексийн төлөвлөгөө.
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { buildingConfig } from '../src/buildingData';
-import { configEtag, etagMatches } from '../src/configCache';
+import { buildingConfig } from '../src/seed/buildingData';
+import { configEtag, etagMatches } from '../src/services/buildingConfig';
 import worker, { type Env } from '../src/index';
 
 import { createTestDb, type TestDb } from './sqliteD1';

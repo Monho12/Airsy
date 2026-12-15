@@ -4,8 +4,8 @@
 //   1) Браузер өмнөх хариугаа хадгалж, `If-None-Match`-аар асууна → хувилбар ижил бол 304, бие байхгүй (1 мөр уншина).
 //   2) Isolate-ийн санах ойд сүүлд угсарсан JSON бичвэр → өөр браузер ижил хувилбар асуувал дахин угсрахгүй.
 //   3) Аль нь ч таарахгүй бол л бүтэн угсралт.
-import type { D1Database } from './db';
-import { getConfigVersion, loadBuildingConfig } from './repository';
+import type { D1Database } from '../db/d1';
+import { getConfigVersion, loadBuildingConfig } from '../db/buildings';
 
 export type ConfigLookup =
   | { kind: 'missing' }

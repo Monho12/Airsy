@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import worker, { type Env } from '../src/index';
-import { isInsideArea, parsePosition, type SensorRecord } from '../src/sensors';
+import { isInsideArea, parsePosition, type SensorRecord } from '../src/services/sensors';
 
 import { createTestDb, type TestDb } from './sqliteD1';
 

@@ -5,9 +5,9 @@ import { join } from 'node:path';
 
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { buildingConfig, createBuildingConfig } from '../src/buildingData';
+import { buildingConfig, createBuildingConfig } from '../src/seed/buildingData';
 import worker, { type Env } from '../src/index';
-import { buildSeedSql } from '../src/seed';
+import { buildSeedSql } from '../src/seed/seedSql';
 
 import { createTestDb, type TestDb } from './sqliteD1';
 

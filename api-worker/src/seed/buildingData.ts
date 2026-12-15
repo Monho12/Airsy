@@ -36,8 +36,8 @@ import {
   indoorSensorIdOf,
   outdoorSensorIdOf,
   type BuildingConfig,
-} from '../../src/domain/config/building';
-import { metricSpecs } from '../../src/domain/config/thresholds';
+} from '../../../src/domain/config/building';
+import { metricSpecs } from '../../../src/domain/config/thresholds';
 
 export const BUILDING_ID = 'aeris-tower';
 export const DEFAULT_FLOOR_COUNT = 12;

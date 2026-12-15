@@ -2,15 +2,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import worker, { type Env, type HubNamespace } from '../src/index';
-import {
-  BuildingHub,
-  HubCore,
-  RATE_LIMIT,
-  RATE_WINDOW_MS,
-  type HubPeer,
-  type HubSocket,
-  type HubState,
-} from '../src/hub';
+import { BuildingHub, type HubSocket, type HubState } from '../src/realtime/buildingHub';
+import { HubCore, RATE_LIMIT, RATE_WINDOW_MS, type HubPeer } from '../src/realtime/hubCore';
 
 import { createTestDb, type TestDb } from './sqliteD1';
 

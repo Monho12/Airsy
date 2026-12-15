@@ -9,10 +9,10 @@ import {
   quantize,
   sensorLayout,
 } from '../../src/domain/telemetry';
-import { buildingConfig } from '../src/buildingData';
-import { deflateRaw, inflateRaw } from '../src/compression';
+import { buildingConfig } from '../src/seed/buildingData';
+import { deflateRaw, inflateRaw } from '../src/lib/compression';
 import worker, { type Env } from '../src/index';
-import { KEEP_BATCHES } from '../src/readings';
+import { KEEP_BATCHES } from '../src/services/readings';
 
 import { createTestDb, type TestDb } from './sqliteD1';
 

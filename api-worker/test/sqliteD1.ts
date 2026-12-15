@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
-import type { D1Database, D1PreparedStatement, D1Result } from '../src/db';
+import type { D1Database, D1PreparedStatement, D1Result } from '../src/db/d1';
 
 const API_DIR = join(import.meta.dirname, '..');
 
