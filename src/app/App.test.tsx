@@ -271,7 +271,7 @@ describe('Dashboard — жишээ snapshot-оор', () => {
     expect(within(devices).getAllByText(mn.devices.modeBadge.auto)).toHaveLength(3);
     // Runtime бүртгэгдээгүй (жишээ snapshot) — ажиллахгүй удирдлага зурахгүй (§8.7)
     expect(within(devices).queryAllByRole('button')).toHaveLength(0);
-    expect(within(devices).queryAllByRole('combobox')).toHaveLength(0);
+    expect(within(devices).queryAllByRole('radiogroup')).toHaveLength(0);
   });
 
   it('ноцтой дохио эхэнд харагдана', () => {

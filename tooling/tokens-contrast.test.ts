@@ -92,6 +92,8 @@ const matrix: { fg: string; min: number; cells: Cell[] }[] = [
   { fg: 'emergency', min: UI, cells: [3.97, 3.72, 3.42, 3.05, null, null] },
   // Яаралтай гарцын неон ногоон (D87): 3D-ийн гарцын хүрээ, сум (UI элемент)
   { fg: 'exit', min: UI, cells: [14.15, 13.24, 12.18, 10.87, null, null] },
+  // Гар удирдлагын нил ягаан (UI өнгөлгөө): горимын тэмдэг, түвшний хэмжүүрийн дүүргэлт
+  { fg: 'manual', min: TEXT, cells: [8.55, 8.0, 7.36, 6.57, null, null] },
 ];
 
 /** Дүүргэлт дээрх бичвэр (§8.3 матрицын доорх мөр). */
@@ -107,6 +109,8 @@ const onFill: { fg: string; bg: string; expected: Cell }[] = [
   { fg: 'on-emergency', bg: 'emergency', expected: 4.83 },
   // «EXIT» гарцын шошго: неон ногоон дүүргэлт дээр бараан бичвэр (D87)
   { fg: 'on-fill', bg: 'exit', expected: 14.15 },
+  // Гар удирдлагын түвшний хэмжүүр: нил ягаан дүүргэлт дээрх богино шошго (UI өнгөлгөө)
+  { fg: 'on-fill', bg: 'manual', expected: 8.55 },
   { fg: 'white', bg: 'status-critical-fill', expected: { forbidden: 3.67 } },
   // §8.3-ын токены хүснэгт: яаралтай мөрөн дээр text-primary ба text-secondary хэрэглэхгүй
   { fg: 'text-primary', bg: 'emergency', expected: { forbidden: 4.38 } },
@@ -124,11 +128,22 @@ const uiPairs: { fg: string; bg: string; expected: number }[] = [
   { fg: 'status-critical', bg: 'critical-band@s1', expected: 5.75 },
 ];
 
+/** Төлөвийн өнгөөр 12% будсан чип (surface-1 дээр) дээрх бичвэр — 4.5:1 (UI өнгөлгөө: төхөөрөмжийн горимын чип) */
+const tintedText: { fg: string; bg: string; expected: number }[] = [
+  { fg: 'manual', bg: 'manual-tint@s1', expected: 6.53 },
+  { fg: 'status-critical', bg: 'critical-tint@s1', expected: 5.75 },
+  { fg: 'text-primary', bg: 'manual-tint@s1', expected: 13.29 },
+];
+
 /** Графикийн босгын зурвасын тунгалаг байдал (TrendChart.css-тэй ижил, D82) */
 const CHART_BAND_ALPHA = 0.12;
+/** Горимын чипийн будалт (DeviceList.css-тэй ижил) */
+const CHIP_TINT_ALPHA = 0.12;
 const blendedBackgrounds: Record<string, () => Rgb> = {
   'warning-band@s1': () => blend(color('status-warning'), color('surface-1'), CHART_BAND_ALPHA),
   'critical-band@s1': () => blend(color('status-critical'), color('surface-1'), CHART_BAND_ALPHA),
+  'manual-tint@s1': () => blend(color('manual'), color('surface-1'), CHIP_TINT_ALPHA),
+  'critical-tint@s1': () => blend(color('status-critical'), color('surface-1'), CHIP_TINT_ALPHA),
 };
 
 const WHITE: Rgb = [255, 255, 255];
@@ -184,6 +199,16 @@ describe('§8.3 UI элементийн нэмэлт хослол (3:1)', () => 
       const ratio = contrast(color(pair.fg), bg);
       expect(Math.abs(ratio - pair.expected)).toBeLessThan(TOLERANCE);
       expect(ratio).toBeGreaterThanOrEqual(UI);
+    });
+  }
+});
+
+describe('§8.3 будсан чип дээрх бичвэр (4.5:1)', () => {
+  for (const pair of tintedText) {
+    it(`${pair.fg} / ${pair.bg}: ${pair.expected}`, () => {
+      const ratio = contrast(color(pair.fg), blendedBackgrounds[pair.bg]!());
+      expect(Math.abs(ratio - pair.expected)).toBeLessThan(TOLERANCE);
+      expect(ratio).toBeGreaterThanOrEqual(TEXT);
     });
   }
 });

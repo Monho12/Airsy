@@ -1,4 +1,5 @@
 // Ерөнхий автомат горимын товч (FR-C6, CLAUDE.md §6.7, §8.2, §8.8, D78). `aria-pressed` + бичвэр (зөвхөн өнгөөр биш);
+// UI өнгөлгөө: унтраалга (switch) хэлбэр — бөмбөлгийн байрлал асаалттай/унтраалттайг өнгөгүйгээр ч харуулна;
 // командыг `AerisRuntime.dispatch`-аар илгээж, шинэ төлөв `subscribe` → store-оор ирнэ. Татгалзвал Монгол шалтгаан.
 import { useState } from 'react';
 
@@ -19,7 +20,12 @@ export function AutoModeToggle({ runtime, enabled }: { runtime: AerisRuntime; en
           setError(result.ok ? null : result.reason);
         }}
       >
-        {enabled ? mn.control.autoModeOn : mn.control.autoModeOff}
+        <span className="auto-mode__track" aria-hidden="true">
+          <span className="auto-mode__thumb" />
+        </span>
+        <span className="auto-mode__text">
+          {enabled ? mn.control.autoModeOn : mn.control.autoModeOff}
+        </span>
       </Button>
       {error !== null && (
         <span className="sim-controls__error" role="alert">

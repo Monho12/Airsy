@@ -45,10 +45,28 @@ export const devices = {
   },
 
   // ---------- Phase 5 — гар удирдлага ба «Яагаад?» шалгагч (§6.7, §6.8, FR-C7, FR-C8, D78) ----------
-  modeBadge: { auto: 'АВТ', manual: 'ГАР', emergency: 'ЯАРАЛТАЙ' } satisfies Record<
+  /** Түвшний хэмжүүр дээрх богино шошго (UI өнгөлгөө) — бүтэн нэр нь дэлгэц уншигч ба tooltip-д */
+  levelShort: {
+    OFF: 'Унтраах',
+    LOW: 'Бага',
+    MEDIUM: 'Дунд',
+    HIGH: 'Их',
+    BOOST: 'Макс',
+    CLOSED: 'Хаах',
+    MINIMUM: 'Бага',
+    PARTIAL: 'Хагас',
+    OPEN: 'Бүтэн',
+  } satisfies Record<FanLevel | DamperPosition, string>,
+  modeBadge: { auto: 'Автомат', manual: 'Гараар', emergency: 'Яаралтай' } satisfies Record<
     ControlMode,
     string
   >,
+  /** Горимын чипийн тайлбар (tooltip) */
+  modeHint: {
+    auto: 'Систем мэдрэгчийн утгаар түвшнийг өөрөө тохируулж байна',
+    manual: 'Гараар тохируулсан — хугацаа дуусахад автомат руу буцна',
+    emergency: 'Яаралтай байдлын симуляци түвшнийг түгжсэн',
+  } satisfies Record<ControlMode, string>,
   manualSelectLabel(deviceName: string): string {
     return `${deviceName} — гараар тохируулах`;
   },

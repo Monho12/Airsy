@@ -534,11 +534,12 @@
 
 .detail-tabs__tab {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
-  min-height: 32px;
-  padding: 0 var(--space-1);
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--space-1);
   border: 0;
   border-radius: calc(var(--radius-md) - 2px);
   background: transparent;
@@ -560,6 +561,38 @@
 .detail-tabs__tab[aria-selected='true'] {
   background: var(--color-surface-3);
   color: var(--color-text-primary);
+}
+
+/* Таб: дүрс дээр, бичвэр доор. Идэвхтэй табын дүрс accent — аль хэсэгт байгаагаа нэг харцаар (surface-3 дээр
+   accent 8.16:1, §8.3); дохионы тоо дүрсний баруун дээд буланд. */
+.detail-tabs__icon {
+  position: relative;
+  display: inline-flex;
+  color: var(--color-text-muted);
+  transition: color var(--motion-fast) var(--ease-standard);
+}
+
+.detail-tabs__tab:hover .detail-tabs__icon {
+  color: var(--color-text-secondary);
+}
+
+.detail-tabs__tab[aria-selected='true'] .detail-tabs__icon {
+  color: var(--color-accent);
+}
+
+.detail-tabs__text {
+  line-height: 1.2;
+}
+
+.detail-tabs__icon .detail-tabs__count {
+  position: absolute;
+  top: -6px;
+  left: calc(100% - 4px);
+  box-shadow: 0 0 0 2px var(--color-surface-2);
+}
+
+.detail-tabs__tab[aria-selected='true'] .detail-tabs__count {
+  box-shadow: 0 0 0 2px var(--color-surface-3);
 }
 
 .detail-tabs__count {
@@ -595,7 +628,7 @@
 
   /* 360 px-ийн утсанд 5 таб 11 px-ээр 286 px — 288 px-ийн самбарт багтана */
   .detail-tabs__tab {
-    min-height: 40px;
+    min-height: 48px;
     font-size: var(--font-size-11);
   }
 

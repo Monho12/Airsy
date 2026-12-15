@@ -407,3 +407,139 @@
     min-height: 36px;
   }
 }
+
+/*
+ * ---------- SegmentedControl (UI өнгөлгөө) ----------
+ * Цөөн сонголтыг нэг товшилтоор солих хэрэгсэл. Дүүргэлт нь горимын өнгөөр (`data-tone`): accent — автомат/ерөнхий,
+ * manual — гар удирдлага, critical — яаралтай түгжээ. Дүүргэлт дээрх бичвэр үргэлж on-fill (accent 10.61, manual 8.55,
+ * critical-fill 5.23 — tokens-contrast тест). Дүүргээгүй сегмент: surface-3 дээр text-secondary (6.74).
+ */
+.ui-segmented {
+  --segment-fill: var(--color-accent);
+  --segment-fill-hover: var(--color-accent-strong);
+
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.ui-segmented[data-tone='manual'] {
+  --segment-fill: var(--color-manual);
+  --segment-fill-hover: var(--color-manual);
+}
+
+.ui-segmented[data-tone='critical'] {
+  --segment-fill: var(--color-status-critical-fill);
+  --segment-fill-hover: var(--color-status-critical-fill);
+}
+
+.ui-segmented__item {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: calc(var(--radius-md) - 2px);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    scale var(--motion-fast) var(--ease-standard);
+}
+
+.ui-segmented__item > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-segmented__item:hover:not(:disabled):not([data-filled]) {
+  background: var(--color-surface-3);
+  color: var(--color-text-primary);
+}
+
+.ui-segmented__item:active:not(:disabled) {
+  scale: 0.96;
+}
+
+.ui-segmented__item[data-filled] {
+  background: var(--segment-fill);
+  color: var(--color-on-fill);
+}
+
+.ui-segmented__item[data-filled]:hover:not(:disabled) {
+  background: var(--segment-fill-hover);
+}
+
+.ui-segmented__item[aria-checked='true'] {
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-segmented__item--icon {
+  flex: 0 0 auto;
+  width: 32px;
+  padding: 0;
+}
+
+.ui-segmented__item:disabled {
+  cursor: not-allowed;
+}
+
+/* Түвшний хэмжүүр: «тэг» товч тусдаа, түвшний сегментүүд нэг зурвас шиг — хооронд нь нарийн зураас.
+   Сонгосон түвшин хүртэл дүүрсэн тул хэмжүүр шиг уншигдана (сэнс хэр хүчтэй ажиллаж байна). */
+.ui-segmented--level {
+  display: flex;
+  width: 100%;
+}
+
+.ui-segmented--level .ui-segmented__item--icon {
+  margin-right: var(--space-1);
+}
+
+.ui-segmented--level .ui-segmented__item:not(.ui-segmented__item--icon) {
+  border-radius: 2px;
+}
+
+.ui-segmented--level .ui-segmented__item:nth-child(2) {
+  border-top-left-radius: calc(var(--radius-md) - 2px);
+  border-bottom-left-radius: calc(var(--radius-md) - 2px);
+}
+
+.ui-segmented--level .ui-segmented__item:last-child {
+  border-top-right-radius: calc(var(--radius-md) - 2px);
+  border-bottom-right-radius: calc(var(--radius-md) - 2px);
+}
+
+/* Дүүргээгүй түвшин: бүдэг зурвас — хэмжүүрийн «хоосон» хэсэг */
+.ui-segmented--level .ui-segmented__item:not([data-filled]):not(.ui-segmented__item--icon) {
+  background: var(--color-surface-3);
+}
+
+@media (max-width: 767px) {
+  .ui-segmented__item {
+    min-height: 36px;
+  }
+
+  .ui-segmented__item--icon {
+    width: 36px;
+  }
+}
+
+/* Hover: дүүргээгүй сегментэд горимын өнгөөр нимгэн хүрээ — «энд дарвал ийм болно» гэдгийг урьдчилан харуулна */
+.ui-segmented__item:hover:not(:disabled):not([data-filled]) {
+  box-shadow: inset 0 0 0 1px var(--segment-fill);
+}
