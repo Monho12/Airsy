@@ -3,8 +3,10 @@
 // Өнгө зам дагуу `--color-accent` (цэвэр агаар) → `--color-text-secondary` (хэрэглэсэн агаар); яаралтай байдлын үед
 // галын давхарт `--color-status-critical`. Шугамын тоо, тод байдал, долгионы хурд нь сэнсний урсгалтай пропорциональ;
 // SF ба EF хоёулаа OFF бол харагдахгүй. Урсгал нь синтетик м³/ц-аас (D120; симуляцийн утга, хэмжилт биш).
-// Зам бүр өрөөндөө тохирно (D126): шугамын тоо өрөөний м³/ц-аар, хурд агаар солилтоор; ариун цэврийн өрөө, гал
-// тогооны тусдаа гаргах сэнс давхрын сэнснээс үл хамааран тогтмол хөдөлнө; урсгалгүй өрөөнд (сервер, агуулах) шугамгүй.
+// Зам бүр өрөөндөө тохирно (D126): шугамын тоо өрөөний м³/ц-аар, хурд агаар солилтоор. Чиглэл нь өрөөний зориулалтаар
+// (D128, `airflowRoutes.ts`): оффис коридор руу, лаборатори гадна хананы татах шүүгээ руу, ариун цэврийн өрөө/гал тогоо
+// руу агаар орно, босоо суваг доош/дээш гэх мэт. Тусдаа гаргах сэнс ба серверийн CRAC давхрын сэнснээс үл хамааран
+// тогтмол хөдөлнө; агуулахад шугамгүй.
 // Сонгосон давхар бүрэн тод, бусад ~30%.
 // Нэг merged ribbon mesh + ShaderMaterial (1 draw call); өргөнийг vertex shader дэлгэцийн пикселээр тооцно.
 // Frame бүрт зөвхөн давхрын uniform-ийг (≤ 20 тоо) шинэчилнэ — төлөвийг React биш `getState()`-ээс (§11.2).
@@ -30,7 +32,7 @@ import { useUiStore } from '@/store/uiStore';
 import {
   createAirflowLayout,
   createStreamlineData,
-  DEDICATED_EXHAUST_AIRFLOW,
+  DEDICATED_AIRFLOW,
   floorAirflow,
   floorEmphasis,
   STREAMLINE_PHASE_PERIOD,
@@ -59,12 +61,12 @@ const vertexShader = /* glsl */ `
   attribute float aKind;
   attribute float aDensity;
   attribute float aSpeed;
-  attribute float aExhaust;
+  attribute float aDedicated;
 
   uniform vec2 uResolution;
   uniform float uWidth;
   uniform float uReduced;
-  uniform float uExhaustPhase;
+  uniform float uDedicatedPhase;
   uniform float uShown[FLOOR_COUNT];
   uniform float uAirflow[FLOOR_COUNT];
   uniform float uEmphasis[FLOOR_COUNT];
@@ -88,11 +90,11 @@ const vertexShader = /* glsl */ `
     vSeed = aSeed;
     vKind = aKind;
     // Замын урсгал (D126): давхрын сэнсний хувь, эсвэл тусдаа гаргах сэнсний тогтмол хувь (давхар харагдаж байвал)
-    float airflow = mix(uAirflow[f], uShown[f] * EXHAUST_AIRFLOW, aExhaust);
+    float airflow = mix(uAirflow[f], uShown[f] * DEDICATED_FLOW, aDedicated);
     vAirflow = airflow;
     vEmphasis = uEmphasis[f];
     // Фаз × замын хурд: хурдны алхам 1/8, фаз 8-аар тойрно — тойрох агшинд зураас үсрэхгүй
-    vPhase = mix(uPhase[f], uExhaustPhase, aExhaust) * aSpeed;
+    vPhase = mix(uPhase[f], uDedicatedPhase, aDedicated) * aSpeed;
     vFire = uFire[f];
     // animationData.ts-ийн pathStreamlineCount-тай ижил томьёо
     float count = airflow > 0.0
@@ -176,8 +178,8 @@ export function Airflow({
   const floors = useMemo(() => createAirflowLayout(config, layout), [config, layout]);
   const floorCount = Math.max(1, floors.length);
   // Тусдаа гаргах сэнстэй өрөөтэй давхрууд — сэнс OFF үед ч эдгээр зам хөдөлнө
-  const exhaustFloors = useMemo(
-    () => floors.map((floor) => floor.paths.some((path) => path.flow.kind === 'exhaust')),
+  const dedicatedFloors = useMemo(
+    () => floors.map((floor) => floor.paths.some((path) => path.flow.kind === 'dedicated')),
     [floors],
   );
 
@@ -194,7 +196,7 @@ export function Airflow({
     g.setAttribute('aKind', new BufferAttribute(data.kind, 1));
     g.setAttribute('aDensity', new BufferAttribute(data.density, 1));
     g.setAttribute('aSpeed', new BufferAttribute(data.speed, 1));
-    g.setAttribute('aExhaust', new BufferAttribute(data.exhaust, 1));
+    g.setAttribute('aDedicated', new BufferAttribute(data.dedicated, 1));
     g.setIndex(new BufferAttribute(data.index, 1));
     return g;
   }, [floors]);
@@ -206,13 +208,13 @@ export function Airflow({
           FLOOR_COUNT: floorCount,
           STREAKS: `${STREAMLINE_STREAKS}.0`,
           PER_PATH: `${STREAMLINES_PER_PATH}.0`,
-          EXHAUST_AIRFLOW: DEDICATED_EXHAUST_AIRFLOW.toFixed(4),
+          DEDICATED_FLOW: DEDICATED_AIRFLOW.toFixed(4),
         },
         uniforms: {
           uResolution: { value: new Vector2(1, 1) },
           uWidth: { value: LINE_WIDTH_PX },
           uReduced: { value: 0 },
-          uExhaustPhase: { value: 0 },
+          uDedicatedPhase: { value: 0 },
           uShown: { value: new Array<number>(floorCount).fill(0) },
           uAirflow: { value: new Array<number>(floorCount).fill(0) },
           uEmphasis: { value: new Array<number>(floorCount).fill(0) },
@@ -281,12 +283,11 @@ export function Airflow({
           ((phases[f] ?? 0) + dt * streamlineStreakSpeed(airflow)) % STREAMLINE_PHASE_PERIOD;
         moving = true;
       }
-      if (!reducedMotion && !hidden && exhaustFloors[f] === true) moving = true;
+      if (!reducedMotion && !hidden && dedicatedFloors[f] === true) moving = true;
     });
     if (!reducedMotion) {
-      u.uExhaustPhase!.value =
-        ((u.uExhaustPhase!.value as number) +
-          dt * streamlineStreakSpeed(DEDICATED_EXHAUST_AIRFLOW)) %
+      u.uDedicatedPhase!.value =
+        ((u.uDedicatedPhase!.value as number) + dt * streamlineStreakSpeed(DEDICATED_AIRFLOW)) %
         STREAMLINE_PHASE_PERIOD;
     }
     (u.uResolution!.value as Vector2).set(state.size.width, state.size.height);

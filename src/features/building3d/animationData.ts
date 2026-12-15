@@ -13,6 +13,7 @@ import {
 } from '@/domain/config/spaceProfiles';
 import type { Area, FanLevel, FloorId, LiveSnapshot, SimTimeMs, Vec3 } from '@/domain/types';
 
+import { createFloorRoutes, type AirflowRoute } from './airflowRoutes';
 import type { BuildingLayout } from './layout';
 
 /** BOOST-ийн эргэлтийн хурд, рад/с (дүрслэлийн утга — 1.5 эргэлт/с) */
@@ -128,10 +129,10 @@ export const PATH_SPEED_STEP = 1 / 8;
 /** Фазын тойрох үе — `1 / PATH_SPEED_STEP`-ийн бүхэл үржвэр байх ёстой */
 export const STREAMLINE_PHASE_PERIOD = 8;
 /**
- * Тусдаа гаргах сэнстэй өрөөний (ариун цэврийн өрөө, гал тогоо) урсгалын хувь: зураг төслийн тогтмол урсгалаар үргэлж
- * ажилладаг тул давхрын сэнсний түвшнээс үл хамаарна; хөдөлгөөнийг давхрын суурь (LOW) төлөвтэй ижил тайван харуулна.
+ * Давхрын сэнснээс үл хамаарах замын (ариун цэврийн өрөө, гал тогооны тусдаа гаргах сэнс, сервер өрөөний CRAC) урсгалын
+ * хувь: зураг төслийн тогтмол урсгалаар үргэлж ажилладаг; хөдөлгөөнийг давхрын суурь (LOW) төлөвтэй ижил тайван харуулна.
  */
-export const DEDICATED_EXHAUST_AIRFLOW = fanAirflow.LOW;
+export const DEDICATED_AIRFLOW = fanAirflow.LOW;
 
 /**
  * Замын өрөөний урсгалын шинж (D126). Шугамын тоо ~ эзэлхүүний урсгал (м³/ц), хурд ~ агаар солилт (удаа/ц): өрөөний
@@ -140,8 +141,8 @@ export const DEDICATED_EXHAUST_AIRFLOW = fanAirflow.LOW;
  * лаборатори хоёулаа өндөр.
  */
 export interface PathFlow {
-  /** `supply` — давхрын сэнсээр (түвшинтэй хамт өөрчлөгдөнө); `exhaust` — тусдаа сэнс (тогтмол); `none` — урсгалгүй */
-  kind: 'supply' | 'exhaust' | 'none';
+  /** `supply` — давхрын сэнсээр (түвшинтэй хамт өөрчлөгдөнө); `dedicated` — тусдаа сэнс/CRAC (тогтмол); `none` — урсгалгүй */
+  kind: 'supply' | 'dedicated' | 'none';
   /** Шугамын тооны коэффициент (`none` → 0) */
   density: number;
   /** Хөдөлгөөний хурдны коэффициент (оффис = 1) */
@@ -152,13 +153,16 @@ export interface PathFlow {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** Өрөөний зураг төслийн урсгалаас замын коэффициент */
-export function areaPathFlow(config: BuildingConfig, area: Area): PathFlow {
+/**
+ * Өрөөний зураг төслийн урсгалаас замын коэффициент. `share` — бүсийн урсгалыг хуваах замын тоо (нэг бүсэд хоёр зам
+ * бол зам бүр урсгалын хагасыг зөөнө — нягт түүгээр).
+ */
+export function areaPathFlow(config: BuildingConfig, area: Area, share = 1): PathFlow {
   const profile = SPACE_PROFILES[spaceTypeOf(config, area)];
   let kind: PathFlow['kind'];
   let m3h: number;
   if (profile.dedicatedExhaustLs !== null) {
-    kind = 'exhaust';
+    kind = 'dedicated';
     m3h = profile.dedicatedExhaustLs(area) * 3.6;
   } else {
     kind = 'supply';
@@ -167,7 +171,7 @@ export function areaPathFlow(config: BuildingConfig, area: Area): PathFlow {
   if (!(m3h > 0) || !(area.volumeM3 > 0)) return { kind: 'none', density: 0, speed: 1, m3h: 0 };
   const airChanges = m3h / area.volumeM3;
   const density = clamp(
-    Math.sqrt(m3h / PATH_DENSITY_REFERENCE_M3H),
+    Math.sqrt(m3h / Math.max(1, share) / PATH_DENSITY_REFERENCE_M3H),
     PATH_DENSITY_RANGE.min,
     PATH_DENSITY_RANGE.max,
   );
@@ -182,40 +186,27 @@ export function areaPathFlow(config: BuildingConfig, area: Area): PathFlow {
   return { kind, density, speed, m3h };
 }
 
-/** Өрөө тодорхойгүй замд — давхрын түвшний өмнөх зан төлөв (нягт ба хурд 1) */
-const DEFAULT_PATH_FLOW: PathFlow = { kind: 'supply', density: 1, speed: 1, m3h: 0 };
-
+/** Босоо сувгийн хэрчим — давхрын сэнстэй хамт; нягт ба хурд тогтмол (сувагт агаар хурдан) */
+export const SHAFT_FLOW: PathFlow = { kind: 'supply', density: 0.7, speed: 1.25, m3h: 0 };
 /**
- * Замыг өрөөтэй нь холбоно: замын хоёр үзүүрийн дундах цэгийг агуулсан хамгийн жижиг бүс (давхрын координатаар).
- * Олдохгүй бол `null`.
+ * Сервер өрөөний CRAC-ийн хаалттай эргэлт — давхрын системд холбогдоогүй (D89), тогтмол ажиллана. Урсгал загварчлаагүй
+ * тул нягт, хурд нь дүрслэлийн утга (CRAC-ийн эргэлт оффисоос олон дахин их байдаг тул хурдан).
  */
-export function pathArea(
-  config: BuildingConfig,
-  floorId: FloorId,
-  path: readonly Vec3[],
-): Area | null {
-  const first = path[0];
-  const last = path[path.length - 1];
-  if (first === undefined || last === undefined) return null;
-  const x = (first.x + last.x) / 2;
-  const z = (first.z + last.z) / 2;
-  let best: Area | null = null;
-  for (const areaId of config.floors[floorId]?.areaIds ?? []) {
-    const area = config.areas[areaId];
-    if (area === undefined) continue;
-    const b = area.bounds;
-    const inside = x >= b.x && x <= b.x + b.width && z >= b.z && z <= b.z + b.depth;
-    if (inside && (best === null || b.width * b.depth < best.bounds.width * best.bounds.depth)) {
-      best = area;
-    }
-  }
-  return best;
+export const RECIRCULATION_FLOW: PathFlow = { kind: 'dedicated', density: 0.6, speed: 1.5, m3h: 0 };
+
+/** Замын урсгалын коэффициент (D126, D128) */
+export function routeFlow(config: BuildingConfig, route: AirflowRoute): PathFlow {
+  if (route.pattern === 'shaftDown' || route.pattern === 'shaftUp') return SHAFT_FLOW;
+  if (route.pattern === 'recirculation') return RECIRCULATION_FLOW;
+  const area = route.areaId === null ? undefined : config.areas[route.areaId];
+  if (area === undefined) return { kind: 'none', density: 0, speed: 1, m3h: 0 };
+  return areaPathFlow(config, area, route.share);
 }
 
 export interface FloorAirflowLayout {
   floorId: FloorId;
-  /** Барилгын координатаар (давхрын шалны өндрийг нэмсэн), оруулахаас → гаргах руу (§5.1.1); `flow` — D126 */
-  paths: { points: Vec3[]; length: number; flow: PathFlow }[];
+  /** Барилгын координатаар (давхрын шалны өндрийг нэмсэн), урсгалын чиглэлд (D128); `flow` — D126 */
+  paths: { points: Vec3[]; length: number; flow: PathFlow; pattern: AirflowRoute['pattern'] }[];
 }
 
 export function createAirflowLayout(
@@ -225,14 +216,18 @@ export function createAirflowLayout(
   return layout.floors.map((floorLayout) => {
     const floor = config.floors[floorLayout.id];
     if (floor === undefined) throw new Error(`Давхар тохиргоонд алга: ${floorLayout.id}`);
-    // Оффисын бүсийн зам + өрөөнөөс гарах зам (D87) — бүгд нэг geometry-д
-    const allPaths = [...floor.ventilation.airflowPaths, ...floor.interior.airflowPaths];
-    const paths = allPaths.map((path) => {
-      const points = path.map(({ x, y, z }) => ({ x, y: floorLayout.elevation + y, z }));
-      const area = pathArea(config, floor.id, path);
-      const flow = area === null ? DEFAULT_PATH_FLOW : areaPathFlow(config, area);
-      return { points, length: pathLength(points), flow };
-    });
+    // Бүс бүрийн зориулалтаар чиглэсэн зам (D128) — backend-ийн `airflowPaths` биш; урсгалгүй зам хасагдана
+    const paths = createFloorRoutes(config, floor)
+      .map((route) => {
+        const points = route.points.map(({ x, y, z }) => ({ x, y: floorLayout.elevation + y, z }));
+        return {
+          points,
+          length: pathLength(points),
+          flow: routeFlow(config, route),
+          pattern: route.pattern,
+        };
+      })
+      .filter((path) => path.flow.density > 0);
     return { floorId: floor.id, paths };
   });
 }
@@ -257,8 +252,8 @@ export interface StreamlineData {
   density: Float32Array;
   /** Замын хурдны коэффициент (D126) */
   speed: Float32Array;
-  /** 1 — тусдаа гаргах сэнстэй өрөө (давхрын сэнснээс үл хамаарна), 0 — давхрын сэнс */
-  exhaust: Float32Array;
+  /** 1 — давхрын сэнснээс үл хамаарах зам (тусдаа гаргах сэнс, CRAC), 0 — давхрын сэнс */
+  dedicated: Float32Array;
   index: Uint32Array;
   lineCount: number;
   arrowCount: number;
@@ -279,6 +274,13 @@ interface Ribbon {
 }
 
 const UP = new Vector3(0, 1, 0);
+const X_AXIS = new Vector3(1, 0, 0);
+
+/** Шүргэгчид перпендикуляр хэвтээ нэгж вектор; шүргэгч босоо бол x тэнхлэг */
+export function horizontalNormal(tangent: Vector3): Vector3 {
+  const normal = new Vector3().crossVectors(tangent, UP);
+  return normal.lengthSq() < 1e-6 ? X_AXIS.clone() : normal.normalize();
+}
 
 /** Замын урттай пропорциональ багцын дэлгэрэлт (м): оффисын урт замд дээд хязгаар, өрөөний богино замд нарийн */
 export const bundleSpread = (length: number): number =>
@@ -305,8 +307,8 @@ function bundleRibbons(
       const t = k / segments;
       const base = curve.getPointAt(t);
       const tangent = curve.getTangentAt(t);
-      // Хажуугийн чиглэл: шүргэгчид перпендикуляр хэвтээ вектор
-      const lateral = new Vector3().crossVectors(tangent, UP).normalize();
+      // Хажуугийн чиглэл: шүргэгчид перпендикуляр хэвтээ вектор (босоо сувагт — x тэнхлэг)
+      const lateral = horizontalNormal(tangent);
       const { lateral: l, vertical: v } = bundleOffset(t, slot, perPath, spread);
       points.push(base.addScaledVector(lateral, l).addScaledVector(UP, v));
       along.push(t);
@@ -329,14 +331,16 @@ function bundleRibbons(
     });
   }
 
-  // Чиглэлийн сум (›): exhaust үзүүрт, урсгалын чиглэл ба босоо тэнхлэгийн хавтгайд хоёр далавч
+  // Чиглэлийн сум (›): төгсгөлийн үзүүрт, урсгалын чиглэл ба босоо тэнхлэгийн хавтгайд хоёр далавч (босоо замд —
+  // хэвтээ тэнхлэгийн хавтгайд, эс тэгвээс далавч замтай давхцана)
   const tip = curve.getPointAt(0.97);
   const dir = curve.getTangentAt(1).normalize();
+  const wingAxis = Math.abs(dir.dot(UP)) > 0.9 ? horizontalNormal(dir) : UP;
   for (const sign of [1, -1]) {
     const back = dir
       .clone()
       .multiplyScalar(-Math.cos(ARROW_WING_ANGLE))
-      .addScaledVector(UP, sign * Math.sin(ARROW_WING_ANGLE));
+      .addScaledVector(wingAxis, sign * Math.sin(ARROW_WING_ANGLE));
     const end = tip.clone().addScaledVector(back, ARROW_WING_LENGTH);
     const tangent = new Vector3().subVectors(tip, end).normalize();
     ribbons.push({
@@ -378,7 +382,7 @@ export function createStreamlineData(
     kind: new Float32Array(vertexCount),
     density: new Float32Array(vertexCount),
     speed: new Float32Array(vertexCount),
-    exhaust: new Float32Array(vertexCount),
+    dedicated: new Float32Array(vertexCount),
     index: new Uint32Array(quadCount * 6),
     lineCount: ribbons.filter((r) => r.kind === 0).length,
     arrowCount: ribbons.filter((r) => r.kind === 1).length,
@@ -401,7 +405,7 @@ export function createStreamlineData(
         data.kind[v] = ribbon.kind;
         data.density[v] = ribbon.flow.density;
         data.speed[v] = ribbon.flow.speed;
-        data.exhaust[v] = ribbon.flow.kind === 'exhaust' ? 1 : 0;
+        data.dedicated[v] = ribbon.flow.kind === 'dedicated' ? 1 : 0;
         v += 1;
       }
     });
