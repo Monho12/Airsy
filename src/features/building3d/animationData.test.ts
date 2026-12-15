@@ -5,6 +5,7 @@ import { fanAirflow } from '@/domain/config/control';
 import { createMockSnapshot } from '@/store/mockSnapshot';
 
 import {
+  areaPathFlow,
   bundleOffset,
   bundleSpread,
   createAirflowLayout,
@@ -13,8 +14,13 @@ import {
   FAN_MAX_ANGULAR_SPEED,
   floorAirflow,
   floorEmphasis,
+  PATH_SPEED_RANGE,
+  PATH_SPEED_STEP,
+  pathArea,
   pathLength,
+  pathStreamlineCount,
   STREAMLINE_EMPHASIS,
+  STREAMLINE_PHASE_PERIOD,
   STREAMLINE_SEGMENTS,
   STREAMLINE_SPREAD,
   streamlineCount,
@@ -22,6 +28,7 @@ import {
   streamlineStreakSpeed,
   STREAMLINE_STREAK_MAX_SPEED,
   STREAMLINE_STREAK_MIN_SPEED,
+  STREAMLINE_STREAKS,
   STREAMLINES_PER_PATH,
 } from './animationData';
 import { createBuildingLayout } from './layout';
@@ -198,5 +205,96 @@ describe('давхрын урсгал (синтетик м³/ц, D120)', () => {
     expect(boost).toBeGreaterThan(0.9);
     expect(boost).toBeLessThanOrEqual(1);
     expect(floorAirflow(set('OFF', 'OFF'), buildingConfig, 'F07')).toBe(0);
+  });
+});
+
+describe('өрөө бүрийн урсгал (D126)', () => {
+  const config = createBuildingConfig(12);
+  const floors = createAirflowLayout(config, createBuildingLayout(config));
+  const flowOf = (areaId: string) => areaPathFlow(config, config.areas[areaId as 'F03-A']!);
+
+  it('шугамын тоо: нягт 1 үед өмнөхтэй ижил, нягттай өсөж дээд хязгаарт зогсоно; нягт 0 → 0', () => {
+    for (const a of [0, 0.01, fanAirflow.LOW, fanAirflow.MEDIUM, fanAirflow.HIGH, 1]) {
+      expect(pathStreamlineCount(a, 1)).toBe(streamlineCount(a));
+    }
+    expect(pathStreamlineCount(fanAirflow.LOW, 0)).toBe(0);
+    expect(pathStreamlineCount(fanAirflow.LOW, 1.8)).toBeGreaterThan(
+      pathStreamlineCount(fanAirflow.LOW, 1),
+    );
+    expect(pathStreamlineCount(fanAirflow.LOW, 0.4)).toBeGreaterThanOrEqual(1);
+    expect(pathStreamlineCount(1, 2)).toBe(STREAMLINES_PER_PATH);
+  });
+
+  it('замыг өрөөтэй нь холбоно (оффисын бүс, буланд өрөө, арын өрөө)', () => {
+    const f03 = config.floors.F03!;
+    const ids = [...f03.ventilation.airflowPaths, ...f03.interior.airflowPaths].map(
+      (path) => pathArea(config, 'F03', path)?.id,
+    );
+    expect(ids.slice(0, 2)).toEqual(['F03-A', 'F03-B']);
+    expect(new Set(ids.slice(2, 6))).toEqual(new Set(['F03-C', 'F03-D', 'F03-E', 'F03-F']));
+    expect(ids.slice(6)).toEqual(['F03-G', 'F03-H']);
+    const f01 = config.floors.F01!;
+    expect(f01.ventilation.airflowPaths.map((path) => pathArea(config, 'F01', path)?.id)).toEqual([
+      'F01-A',
+      'F01-B',
+    ]);
+  });
+
+  it('шугамын тоо м³/ц-аар, хурд агаар солилтоор: кафе > оффис; лобби олон шугамтай ч удаан', () => {
+    const office = flowOf('F03-B');
+    const cafe = flowOf('F01-B');
+    const lobby = flowOf('F01-A');
+    const meeting = flowOf('F03-C');
+    expect(office).toMatchObject({ kind: 'supply', speed: 1 });
+    expect(cafe.density).toBeGreaterThan(office.density);
+    expect(cafe.speed).toBeGreaterThan(office.speed);
+    expect(lobby.density).toBeGreaterThanOrEqual(office.density);
+    expect(lobby.speed).toBeLessThan(office.speed);
+    // Хурлын өрөө жижиг (цөөн шугам) боловч агаар солилт өндөр (хурдан)
+    expect(meeting.density).toBeLessThan(office.density);
+    expect(meeting.speed).toBeGreaterThan(office.speed);
+    expect(flowOf('F11-B').speed).toBeGreaterThan(office.speed);
+  });
+
+  it('сервер ба агуулах урсгалгүй; ариун цэврийн өрөө, гал тогоо тусдаа сэнстэй', () => {
+    expect(flowOf('F03-F')).toMatchObject({ kind: 'none', density: 0 });
+    expect(flowOf('F07-F')).toMatchObject({ kind: 'none', density: 0 });
+    expect(flowOf('F03-G').kind).toBe('exhaust');
+    expect(flowOf('F03-H').kind).toBe('exhaust');
+    expect(flowOf('F03-G').density).toBeGreaterThan(0);
+  });
+
+  it('хурд мужид, 1/8-ийн алхамтай — фазыг тойруулахад зураас үсрэхгүй', () => {
+    for (const floor of floors) {
+      for (const path of floor.paths) {
+        const { speed } = path.flow;
+        expect(speed).toBeGreaterThanOrEqual(PATH_SPEED_RANGE.min);
+        expect(speed).toBeLessThanOrEqual(PATH_SPEED_RANGE.max);
+        const jump = STREAMLINE_PHASE_PERIOD * speed * STREAMLINE_STREAKS;
+        expect(jump).toBeCloseTo(Math.round(jump), 9);
+        expect((speed / PATH_SPEED_STEP) % 1).toBeCloseTo(0, 9);
+      }
+    }
+  });
+
+  it('ижил LOW түвшинд давхар бүр өөр: лобби/кафе давхар оффисоос олон шугамтай', () => {
+    const low = fanAirflow.LOW;
+    const ventilationLines = (floorId: string) =>
+      floors
+        .find((f) => f.floorId === floorId)!
+        .paths.slice(0, 2)
+        .reduce((sum, path) => sum + pathStreamlineCount(low, path.flow.density), 0);
+    expect(ventilationLines('F01')).toBeGreaterThan(ventilationLines('F07'));
+    expect(ventilationLines('F11')).toBeGreaterThan(ventilationLines('F07'));
+  });
+
+  it('geometry-д замын нягт, хурд, тусдаа сэнсний тэмдэг орой бүрт', () => {
+    const data = createStreamlineData(floors);
+    expect(data.density).toHaveLength(data.side.length);
+    expect(data.speed).toHaveLength(data.side.length);
+    expect(data.exhaust).toHaveLength(data.side.length);
+    expect(data.exhaust.some((e) => e === 1)).toBe(true);
+    expect(data.density.some((d) => d === 0)).toBe(true);
+    expect(new Set(data.speed).size).toBeGreaterThan(2);
   });
 });
