@@ -233,9 +233,11 @@
   animation: ui-dialog-enter var(--motion-slow) var(--ease-standard);
 }
 
+/* Backdrop-ийн өнгө л бүдгэрнэ (opacity биш): opacity < 1 байх үед backdrop нь dialog-ийн шилний «ар тал»-ыг
+   өөрөөрөө хязгаарлаж, бүдгэрэлт дуусахад шил гэнэт солигддог (D129). */
 @keyframes ui-dialog-fade {
   from {
-    opacity: 0;
+    background-color: transparent;
   }
 }
 
@@ -255,10 +257,13 @@
   max-height: calc(100dvh - 2 * var(--space-4));
   overflow-y: auto;
   padding: var(--space-5);
-  background: var(--color-surface-1);
-  border: 1px solid var(--color-border-strong);
+  /* Шилэн гадаргуу (D129): ард байгаа 3D бүдгэрч харагдана. Бүтэн дэлгэцийн backdrop бүдгэрүүлэхгүй — зөвхөн хайрцаг. */
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-backdrop);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+  border: 1px solid var(--glass-edge);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-2);
+  box-shadow: var(--glass-sheen), var(--shadow-2);
 }
 
 /* Яаралтай байдлын анхааруулга: төлөвийн хүрээ (critical, 6.49:1 surface-1 дээр) */

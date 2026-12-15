@@ -187,3 +187,64 @@ describe('§8.3 UI элементийн нэмэлт хослол (3:1)', () => 
     });
   }
 });
+
+/**
+ * Шилэн гадаргуу (D129): гулсаж гардаг самбарын ард 3D тайз харагдана. Хөтөч ард байгаа зургийг
+ * `brightness()`-ээр бараантуулж (sRGB суваг бүрийг үржүүлнэ), дээр нь шилний өнгийг (surface-1, alpha) холино.
+ * Blur нь өнгийг дунджилдаг тул хамгийн хүнд тохиолдол = 3D-д хэрэглэдэг аль нэг өнгө талбайг бүхэлд нь эзэлсэн үе.
+ * Тэр бүх тохиолдолд бичвэр 4.5:1, утга илэрхийлэх UI 3:1-ийг хангана.
+ */
+describe('Шилэн гадаргуу (D129)', () => {
+  const supportsBlock = /@supports[^{]*backdrop-filter[^{]*\{\s*:root\s*\{([^}]*)\}/.exec(
+    tokensCss,
+  )?.[1];
+  if (supportsBlock === undefined) throw new Error('tokens.css-д шилний @supports блок алга');
+  const glass = /--glass-bg:\s*rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*\/\s*([0-9.]+)\s*\)/.exec(
+    supportsBlock,
+  );
+  const brightness = /--glass-backdrop:[^;]*brightness\(\s*([0-9.]+)\s*\)/.exec(supportsBlock);
+  if (!glass || !brightness)
+    throw new Error('--glass-bg (rgb / alpha) ба brightness() шаардлагатай');
+  const tint: Rgb = [Number(glass[1]), Number(glass[2]), Number(glass[3])];
+  const tintAlpha = Number(glass[4]);
+  const dim = Number(brightness[1]);
+
+  it('шилний өнгө нь surface-1', () => {
+    expect(tint).toEqual(color('surface-1'));
+  });
+
+  // 3D тайзны өнгө (Building3D-ийн дэвсгэр, хана, төлөв, агаарын урсгал, гарц, яаралтай байдал)
+  const sceneColors = [
+    'bg',
+    'surface-3',
+    'border-strong',
+    'accent',
+    'status-normal',
+    'status-warning',
+    'status-critical',
+    'status-offline',
+    'emergency',
+    'exit',
+  ];
+  const glassOver = (scene: string): Rgb =>
+    blend(tint, color(scene).map((value) => Math.round(value * dim)) as unknown as Rgb, tintAlpha);
+
+  const foregrounds: { fg: string; min: number }[] = [
+    { fg: 'text-primary', min: TEXT },
+    { fg: 'text-secondary', min: TEXT },
+    { fg: 'text-muted', min: TEXT },
+    { fg: 'accent', min: TEXT },
+    { fg: 'status-normal', min: TEXT },
+    { fg: 'status-warning', min: TEXT },
+    { fg: 'status-critical', min: TEXT },
+    { fg: 'status-offline', min: UI },
+    { fg: 'focus-ring', min: UI },
+  ];
+
+  for (const { fg, min } of foregrounds) {
+    it(`${fg} нь 3D-ийн ямар ч өнгөн дээрх шилэнд ≥ ${min}:1`, () => {
+      const worst = Math.min(...sceneColors.map((scene) => contrast(color(fg), glassOver(scene))));
+      expect(worst).toBeGreaterThanOrEqual(min);
+    });
+  }
+});
