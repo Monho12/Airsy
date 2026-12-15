@@ -262,8 +262,8 @@
   backdrop-filter: var(--glass-backdrop);
   -webkit-backdrop-filter: var(--glass-backdrop);
   border: 1px solid var(--glass-edge);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--glass-sheen), var(--shadow-2);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--glass-sheen), var(--glass-shadow);
 }
 
 /* Яаралтай байдлын анхааруулга: төлөвийн хүрээ (critical, 6.49:1 surface-1 дээр) */
