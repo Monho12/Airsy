@@ -90,7 +90,8 @@ describe('App shell (smoke)', () => {
     renderWith();
     // Зөвхөн шүүлтийн нээгддэг хэсгийн товч (D101) ба харагдацын toggle («Зөвхөн энэ давхар», D108) — локал UI,
     // симуляцид нөлөөлөхгүй
-    // Мөн самбарын бариул (aria-expanded) ба «… хаах» товч — зөвхөн харагдацын удирдлага (D121)
+    // Мөн самбарын бариул (aria-expanded) ба «… хаах» товч — зөвхөн харагдацын удирдлага (D121); барилга сонгох
+    // товч (aria-haspopup) нь dialog л нээнэ (D136)
     const closeNames = [mn.common.drawer.floors, mn.common.drawer.details].map((label) =>
       mn.common.drawer.close(label),
     );
@@ -101,6 +102,7 @@ describe('App shell (smoke)', () => {
           (b) =>
             !b.hasAttribute('aria-expanded') &&
             !b.hasAttribute('aria-pressed') &&
+            !b.hasAttribute('aria-haspopup') &&
             !closeNames.includes(b.getAttribute('aria-label') ?? b.textContent ?? ''),
         ),
     ).toHaveLength(0);
@@ -217,8 +219,10 @@ describe('Dashboard — жишээ snapshot-оор', () => {
     const { user } = renderWith();
     const top = buildingConfig.building.floorIds.length;
 
-    // Эхний Tab — header-ийн «Симуляци» товч (D116), дараа нь давхрын самбарын бариул (D121). Хаалттай самбар
-    // inert — Tab-аар орохгүй; Enter-ээр нээгээд «хаах» товчны дараа давхрын товч
+    // Эхний Tab — header-ийн барилгын нэр (D136), «Симуляци» товч (D116), дараа нь давхрын самбарын бариул (D121).
+    // Хаалттай самбар inert — Tab-аар орохгүй; Enter-ээр нээгээд «хаах» товчны дараа давхрын товч
+    await user.tab();
+    expect(document.activeElement).toHaveAttribute('aria-haspopup', 'dialog');
     await user.tab();
     expect(document.activeElement).toHaveAttribute('aria-expanded', 'false');
     await user.tab();

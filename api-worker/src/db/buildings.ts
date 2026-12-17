@@ -297,3 +297,155 @@ function assembleBuildingConfig(
 
   return { building, floors, areas, sensors, devices };
 }
+
+// ---------- Шинэ барилга бичих (D136) ----------
+
+/**
+ * Үүсгэсэн `BuildingConfig`-ийг D1-д нэг `batch` (нэг transaction)-аар бичнэ — хагас бичигдсэн барилга үлдэхгүй.
+ * Хүснэгт бүрт ганц INSERT: мөрүүдийг JSON массив болгож нэг параметрээр илгээж, SQLite-ийн `json_each`-ээр задлана.
+ * Ингэснээр ~600 мөр 5 statement болно (D1 нэг statement-д 100-аас олон параметр зөвшөөрдөггүй).
+ * Тоон id-г SQLite өөрөө олгоно (хамгийн ихээс +1) — seed-ийн 1, 2, 3 … id-тай давхцахгүй.
+ * Шинэ барилгын товч мэдээллийг буцаана.
+ */
+export async function insertBuilding(
+  db: D1Database,
+  config: BuildingConfig,
+): Promise<BuildingListItem> {
+  const { building, floors, areas, sensors, devices } = config;
+  const code = building.id;
+  const { shafts, core, coreLayout, evacuationStairs } = building;
+
+  const floorRows = building.floorIds.map((floorCode) => {
+    const floor = floors[floorCode]!;
+    return {
+      code: floor.id,
+      level: floor.level,
+      name: floor.name,
+      usage: floor.usage,
+      ventilation: JSON.stringify(floor.ventilation),
+      interior: JSON.stringify(floor.interior),
+    };
+  });
+  const areaRows = building.floorIds.flatMap((floorCode) =>
+    floors[floorCode]!.areaIds.map((areaCode, sortOrder) => {
+      const area = areas[areaCode]!;
+      return {
+        floorCode,
+        code: area.id,
+        sortOrder,
+        name: area.name,
+        bounds: JSON.stringify(area.bounds),
+        markerX: area.markerPosition.x,
+        markerY: area.markerPosition.y,
+        markerZ: area.markerPosition.z,
+        volumeM3: area.volumeM3,
+        capacity: area.occupancyCapacity,
+        baselineOccupancy: area.baselineOccupancy,
+        baseline: JSON.stringify(area.baseline),
+        roomKind: area.roomKind,
+        controlRole: area.controlRole,
+      };
+    }),
+  );
+  const deviceRows = building.floorIds.flatMap((floorCode) =>
+    floors[floorCode]!.deviceIds.map((deviceCode, sortOrder) => ({
+      floorCode,
+      code: deviceCode,
+      kind: devices[deviceCode]!.kind,
+      sortOrder,
+    })),
+  );
+  const sensorRows = Object.values(sensors).map((sensor, sortOrder) => ({
+    areaCode: sensor.areaId,
+    code: sensor.id,
+    metric: sensor.metric,
+    unit: sensor.unit,
+    location: sensor.location,
+    sortOrder,
+  }));
+
+  /** JSON мөрийн талбар: `json_extract(j.value, '$.нэр')` */
+  const field = (name: string) => `json_extract(j.value, '$.${name}')`;
+  /** Энэ барилгын давхрууд — бүс, төхөөрөмж давхраа кодоор нь олно */
+  const buildingIdOf = '(SELECT id FROM buildings WHERE code = ?)';
+
+  const results = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO buildings (code, name, footprint_width, footprint_depth, floor_height, layout)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        code,
+        building.name,
+        building.footprint.width,
+        building.footprint.depth,
+        building.floorHeight,
+        JSON.stringify({ shafts, core, coreLayout, evacuationStairs }),
+      ),
+    db
+      .prepare(
+        `INSERT INTO floors (building_id, code, level, name, usage, ventilation, interior)
+         SELECT ${buildingIdOf}, ${field('code')}, ${field('level')}, ${field('name')}, ${field('usage')},
+                ${field('ventilation')}, ${field('interior')}
+           FROM json_each(?) j ORDER BY j.key`,
+      )
+      .bind(code, JSON.stringify(floorRows)),
+    db
+      .prepare(
+        `INSERT INTO areas (floor_id, code, sort_order, name, bounds, marker_x, marker_y, marker_z, volume_m3,
+                            occupancy_capacity, baseline_occupancy, baseline, room_kind, control_role)
+         SELECT f.id, ${field('code')}, ${field('sortOrder')}, ${field('name')}, ${field('bounds')},
+                ${field('markerX')}, ${field('markerY')}, ${field('markerZ')}, ${field('volumeM3')},
+                ${field('capacity')}, ${field('baselineOccupancy')}, ${field('baseline')},
+                ${field('roomKind')}, ${field('controlRole')}
+           FROM json_each(?) j
+           JOIN floors f ON f.building_id = ${buildingIdOf} AND f.code = ${field('floorCode')}
+          ORDER BY j.key`,
+      )
+      .bind(JSON.stringify(areaRows), code),
+    db
+      .prepare(
+        `INSERT INTO devices (floor_id, code, kind, sort_order)
+         SELECT f.id, ${field('code')}, ${field('kind')}, ${field('sortOrder')}
+           FROM json_each(?) j
+           JOIN floors f ON f.building_id = ${buildingIdOf} AND f.code = ${field('floorCode')}
+          ORDER BY j.key`,
+      )
+      .bind(JSON.stringify(deviceRows), code),
+    db
+      .prepare(
+        `INSERT INTO sensors (building_id, area_id, code, metric, unit, location, sort_order)
+         SELECT b.id, a.id, ${field('code')}, ${field('metric')}, ${field('unit')}, ${field('location')},
+                ${field('sortOrder')}
+           FROM json_each(?) j
+           JOIN buildings b ON b.code = ?
+           LEFT JOIN floors f ON f.building_id = b.id
+                             AND f.code = substr(${field('areaCode')}, 1, instr(${field('areaCode')}, '-') - 1)
+           LEFT JOIN areas a ON a.floor_id = f.id AND a.code = ${field('areaCode')}
+          ORDER BY j.key`,
+      )
+      .bind(JSON.stringify(sensorRows), code),
+    // Мөр бүрийн INSERT trigger-ээр хувилбарыг өсгөсөн (D118) — шинэ барилга 1-ээс эхэлнэ (seed-тэй ижил)
+    db.prepare('UPDATE buildings SET config_version = 1 WHERE code = ?').bind(code),
+    db
+      .prepare(
+        `SELECT b.id, b.code, b.name,
+                (SELECT COUNT(*) FROM floors f WHERE f.building_id = b.id) AS floorCount
+           FROM buildings b WHERE b.code = ?`,
+      )
+      .bind(code),
+  ]);
+  const created = results.at(-1)?.results[0] as BuildingListItem | undefined;
+  if (created === undefined) throw new Error('Inserted building was not found');
+  return created;
+}
+
+/** Ийм кодтой барилга байгаа эсэх (санамсаргүй код давхцахыг шалгана) */
+export async function buildingCodeExists(db: D1Database, code: string): Promise<boolean> {
+  const row = await db
+    .prepare('SELECT id FROM buildings WHERE code = ?')
+    .bind(code)
+    .first<{ id: number }>();
+  return row !== null;
+}

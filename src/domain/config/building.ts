@@ -40,6 +40,14 @@ export const deviceIdOf = (floorId: FloorId, kind: DeviceKind): DeviceId =>
   `${floorId}-${DEVICE_CODES[kind]}`;
 
 /** Барилгын бүрэн тохиргоо: объект бүрийг ID-гаар, дарааллыг ID-ийн массиваар. */
+/**
+ * Вэбээс үүсгэх барилгын хязгаар (D136) — frontend-ийн форм ба Worker-ийн шалгалт хоёулаа эндээс уншина.
+ * Давхрын тоо 1–20 (§5.1: 12-оос дээш нь «Оффис»); нэр хоосон зайг хассаны дараа 1–60 тэмдэгт.
+ */
+export const MIN_FLOOR_COUNT = 1;
+export const MAX_FLOOR_COUNT = 20;
+export const MAX_BUILDING_NAME_LENGTH = 60;
+
 export interface BuildingConfig {
   building: Building;
   floors: Record<FloorId, Floor>;

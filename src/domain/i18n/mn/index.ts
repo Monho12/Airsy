@@ -1,5 +1,6 @@
 // Монгол UI бичвэрийн цорын ганц нэгтгэсэн цэг (CLAUDE.md §8.9). Сэдэв бүр тусдаа файлд.
 import { alerts } from './alerts';
+import { buildingPicker } from './buildingPicker';
 import { classification } from './classification';
 import { common } from './common';
 import { control } from './control';
@@ -19,6 +20,7 @@ export const mn = {
   events,
   scenarios,
   sensorEditor,
+  buildingPicker,
 } as const;
 
 export {

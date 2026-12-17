@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { mn } from '@/domain/i18n/mn';
 import { CriticalAlertAnnouncer } from '@/features/alerts';
+import { BuildingPicker } from '@/features/building-picker';
 import { FloorList } from '@/features/floor-list';
 import { RealtimeStatus } from '@/features/realtime-status';
 import { EmergencyBar, ScenarioPanel } from '@/features/scenarios';
@@ -88,7 +89,8 @@ export function AppShell() {
             <span className="shell-header__separator" aria-hidden="true">
               ·
             </span>
-            <span className="shell-header__building">{common.buildingName}</span>
+            {/* Барилгын нэр — дарахад өөр барилга нээх эсвэл шинээр үүсгэх (D136) */}
+            <BuildingPicker />
           </h1>
           <StatusBar />
           {/* Шууд холболт (WebSocket, D110) — бусад дэлгэцийн удирдлага ба тохиргооны өөрчлөлт */}
