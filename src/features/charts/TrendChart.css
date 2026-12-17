@@ -15,8 +15,9 @@
 }
 
 .trend-chart__select {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border-strong);
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface-3);
   color: var(--color-text-primary);
@@ -33,7 +34,7 @@
 .trend-chart__summary div {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .trend-chart__summary dt {
@@ -111,10 +112,4 @@
   padding: 0;
   list-style: none;
   font-size: var(--font-size-13);
-}
-
-@media (max-width: 767px) {
-  .trend-chart__select {
-    min-height: 36px;
-  }
 }

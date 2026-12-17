@@ -12,9 +12,9 @@
 
 .floor-list {
   display: grid;
-  grid-template-columns: 40px;
+  grid-template-columns: var(--floor-button-size);
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   margin: 0;
   /* Focus-ийн хүрээ (2px + 2px зай, globals.css) гүйлгэх хэсгийн ирмэгт таслагдахгүй */
   padding: var(--space-1);
@@ -30,9 +30,9 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--color-border-strong);
+  width: var(--floor-button-size);
+  height: var(--floor-button-size);
+  border: var(--border-width) solid var(--color-border-strong);
   border-radius: 50%;
   background: var(--color-surface-2);
   color: var(--color-text-secondary);
@@ -79,9 +79,9 @@
 /* Сонгосон: лифтний асдаг товч — accent хүрээ + гэрэл. Асуудлын өнгийг дарахгүйн тулд хүрээ биш гадна цагираг */
 .floor-list__item--selected {
   box-shadow:
-    0 0 0 2px var(--color-bg),
-    0 0 0 4px var(--color-accent),
-    0 2px 10px color-mix(in srgb, var(--color-accent) 35%, transparent);
+    0 0 0 var(--focus-ring-width) var(--color-bg),
+    0 0 0 calc(2 * var(--focus-ring-width)) var(--color-accent),
+    0 var(--space-0-5) var(--space-2) color-mix(in srgb, var(--color-accent) 35%, transparent);
   color: var(--color-text-primary);
 }
 
@@ -94,11 +94,11 @@
 /* Булангийн жижиг дүрс — асуудлын төрлийг өнгөгүйгээр ч ялгана */
 .floor-list__issue {
   position: absolute;
-  top: -3px;
-  right: -3px;
-  width: 14px;
-  height: 14px;
-  padding: 1px;
+  top: calc(-1 * var(--space-1));
+  right: calc(-1 * var(--space-1));
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  padding: var(--border-width);
   border-radius: 50%;
   background: var(--color-surface-1);
   color: inherit;
@@ -116,9 +116,9 @@
 .floor-list__isolate {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 32px;
-  border: 1px solid var(--color-border-strong);
+  width: var(--floor-button-size);
+  height: var(--control-height);
+  border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text-secondary);
@@ -147,22 +147,6 @@
 
 /* Бүх дэлгэцэд нэг багана, дээд давхар дээр (D121, D124). Өмнө нь таблетад (768–1279 px) хуучин хэвтээ ороолтын
    дүрэм үлдэж, 112 px-ийн самбарт 2 баганатай, давхрын дугаар 12, 11 / 10, 9 гэж зигзаг уншигддаг байв. */
-@media (max-width: 767px) {
-  .floor-list {
-    grid-template-columns: 44px;
-  }
-
-  .floor-list__item {
-    width: 44px;
-    height: 44px;
-  }
-
-  .floor-list__isolate {
-    width: 44px;
-    height: 44px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .floor-list__item,
   .floor-list__isolate {

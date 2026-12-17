@@ -13,7 +13,7 @@
   height: 100%;
   padding: var(--space-4);
   background: var(--color-surface-1);
-  border: 1px solid var(--color-border);
+  border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-lg);
 }
 
@@ -90,7 +90,7 @@
 /* ---------- MetricValue ---------- */
 .ui-metric {
   display: grid;
-  gap: 2px;
+  gap: var(--space-0-5);
   min-width: 0;
 }
 
@@ -166,8 +166,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-accent);
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-accent);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-accent);
@@ -257,13 +258,10 @@
   max-height: calc(100dvh - 2 * var(--space-4));
   overflow-y: auto;
   padding: var(--space-5);
-  /* Шилэн гадаргуу (D129): ард байгаа 3D бүдгэрч харагдана. Бүтэн дэлгэцийн backdrop бүдгэрүүлэхгүй — зөвхөн хайрцаг. */
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-backdrop);
-  -webkit-backdrop-filter: var(--glass-backdrop);
-  border: 1px solid var(--glass-edge);
+  background: var(--panel-bg);
+  border: var(--border-width) solid var(--panel-edge);
   border-radius: var(--radius-xl);
-  box-shadow: var(--glass-sheen), var(--glass-shadow);
+  box-shadow: var(--panel-sheen), var(--panel-shadow);
 }
 
 /* Яаралтай байдлын анхааруулга: төлөвийн хүрээ (critical, 6.49:1 surface-1 дээр) */
@@ -301,7 +299,7 @@
   display: inline-flex;
   flex: 1 1 140px;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   min-width: 0;
   color: var(--color-text-secondary);
   font-size: var(--font-size-12);
@@ -310,8 +308,9 @@
 .ui-select {
   width: 100%;
   max-width: 100%;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border-strong);
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface-3);
   color: var(--color-text-primary);
@@ -347,8 +346,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 28px;
-  padding: var(--space-1) var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
   margin-left: calc(-1 * var(--space-2));
   border: 0;
   border-radius: var(--radius-md);
@@ -399,15 +398,6 @@
   border-color: var(--color-text-secondary);
 }
 
-/* Утас (< 768 px): товч ба сонголтын талбар хуруугаар дарахад хангалттай өндөр (≥ 36 px; шүүмжийн P2) */
-@media (max-width: 767px) {
-  .ui-button,
-  .ui-select,
-  .ui-filter-disclosure__toggle {
-    min-height: 36px;
-  }
-}
-
 /*
  * ---------- SegmentedControl (UI өнгөлгөө) ----------
  * Цөөн сонголтыг нэг товшилтоор солих хэрэгсэл. Дүүргэлт нь горимын өнгөөр (`data-tone`): accent — автомат/ерөнхий,
@@ -420,10 +410,10 @@
 
   display: inline-flex;
   align-items: stretch;
-  gap: 2px;
+  gap: var(--segment-inset);
   min-width: 0;
-  padding: 2px;
-  border: 1px solid var(--color-border);
+  padding: var(--segment-inset);
+  border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-2);
 }
@@ -438,16 +428,18 @@
   --segment-fill-hover: var(--color-status-critical-fill);
 }
 
+/* Сегмент бичвэрээ хэзээ ч таслахгүй (D135): «10×» «1…» болж байсан. Өргөн нь агуулгаас бага болохгүй, илүү зай
+   байвал тэнцүү хуваана. */
 .ui-segmented__item {
   display: inline-flex;
-  flex: 1 1 0;
+  flex: 1 0 auto;
   align-items: center;
   justify-content: center;
-  min-width: 0;
-  min-height: 28px;
+  min-width: max-content;
+  min-height: var(--segment-item-height);
   padding: 0 var(--space-2);
   border: 0;
-  border-radius: calc(var(--radius-md) - 2px);
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--color-text-secondary);
   font: inherit;
@@ -460,11 +452,6 @@
     background-color var(--motion-base) var(--ease-standard),
     color var(--motion-base) var(--ease-standard),
     scale var(--motion-fast) var(--ease-standard);
-}
-
-.ui-segmented__item > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .ui-segmented__item:hover:not(:disabled):not([data-filled]) {
@@ -491,7 +478,8 @@
 
 .ui-segmented__item--icon {
   flex: 0 0 auto;
-  width: 32px;
+  width: var(--segment-item-height);
+  min-width: var(--segment-item-height);
   padding: 0;
 }
 
@@ -511,17 +499,17 @@
 }
 
 .ui-segmented--level .ui-segmented__item:not(.ui-segmented__item--icon) {
-  border-radius: 2px;
+  border-radius: var(--space-0-5);
 }
 
 .ui-segmented--level .ui-segmented__item:nth-child(2) {
-  border-top-left-radius: calc(var(--radius-md) - 2px);
-  border-bottom-left-radius: calc(var(--radius-md) - 2px);
+  border-top-left-radius: var(--radius-inner);
+  border-bottom-left-radius: var(--radius-inner);
 }
 
 .ui-segmented--level .ui-segmented__item:last-child {
-  border-top-right-radius: calc(var(--radius-md) - 2px);
-  border-bottom-right-radius: calc(var(--radius-md) - 2px);
+  border-top-right-radius: var(--radius-inner);
+  border-bottom-right-radius: var(--radius-inner);
 }
 
 /* Дүүргээгүй түвшин: бүдэг зурвас — хэмжүүрийн «хоосон» хэсэг */
@@ -529,17 +517,7 @@
   background: var(--color-surface-3);
 }
 
-@media (max-width: 767px) {
-  .ui-segmented__item {
-    min-height: 36px;
-  }
-
-  .ui-segmented__item--icon {
-    width: 36px;
-  }
-}
-
 /* Hover: дүүргээгүй сегментэд горимын өнгөөр нимгэн хүрээ — «энд дарвал ийм болно» гэдгийг урьдчилан харуулна */
 .ui-segmented__item:hover:not(:disabled):not([data-filled]) {
-  box-shadow: inset 0 0 0 1px var(--segment-fill);
+  box-shadow: inset 0 0 0 var(--border-width) var(--segment-fill);
 }

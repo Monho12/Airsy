@@ -1,19 +1,12 @@
-// Мэдрэгчийн зангилаа (CLAUDE.md §5.3, §8.6, FR-B5, UC-3): бүс бүрт нэг instanced бөмбөлөг, төлөвийн өнгөтэй;
-// хэвийн ажиллаж буй зангилаа зөөлөн ногоон гэрлээр удаан амьсгална (D122, `sensorPulse.ts`).
+// Мэдрэгчийн зангилаа (CLAUDE.md §5.3, §8.6, FR-B5, UC-3): бүс бүрт нэг instanced бөмбөлөг, төлөвийн өнгөтэй.
+// D122-ын анивчих гадна бүрхүүлийг (halo) хөгжүүлэгчийн хүсэлтээр арилгасан (D135).
 // `instanceId → areaId` хүснэгтээр сонгоно (uiStore.selectArea); сонгосон нь accent цагираг, өгөгдлийн асуудалтай нь
 // саарал цагираг. Дэлгэрэнгүй `Html` шошго нэг л удаа: сонгосон зангилаанд, сонголтгүй үед hover хийсэн зангилаанд
 // (`detailLabelAreaId`). Хөдөлгөөнгүй (§8.5).
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  Color,
-  Object3D,
-  Vector3,
-  type Camera,
-  type InstancedMesh,
-  type MeshBasicMaterial,
-} from 'three';
+import { Color, Object3D, Vector3, type Camera, type InstancedMesh } from 'three';
 
 import { Button } from '@/components/ui';
 import type { BuildingConfig } from '@/domain/config/building';
@@ -38,8 +31,6 @@ import {
 } from './sensorNodeData';
 import { handleSensorNodeClick, isHiddenFloor } from './selection';
 import { SensorHoverCard } from './SensorHoverCard';
-import { SENSOR_PULSE_HALO_SCALE, sensorPulseMask, sensorPulseOpacity } from './sensorPulse';
-import { useAmbientFrame } from './useAmbientFrame';
 
 /** Зангилааны радиус, м (дүрслэлийн хэмжээ) */
 const NODE_RADIUS = 0.8;
@@ -231,12 +222,6 @@ export function SensorNodes({
     [selectedFloorId, onlySelectedFloor],
   );
   const meshRef = useRef<InstancedMesh>(null);
-  const haloRef = useRef<InstancedMesh>(null);
-  const haloMaterialRef = useRef<MeshBasicMaterial>(null);
-  // Анивчих зангилаа (хэвийн, өгөгдлийн асуудалгүй) — масштабын анимацитай хамт halo-ийн матрицыг бичнэ
-  const pulseMask = useMemo(() => sensorPulseMask(statuses), [statuses]);
-  const anyPulsing = pulseMask.some(Boolean);
-  const requestAmbientFrame = useAmbientFrame();
   const invalidate = useThree((state) => state.invalidate);
   const reducedMotion = useUiStore((state) => state.reducedMotion);
   // Зангилаа бүрийн одоогийн ба зорилтот масштаб — сонголт солигдоход зөөлөн шилжинэ (D94)
@@ -253,20 +238,8 @@ export function SensorNodes({
         mesh.setMatrixAt(index, scratchObject.matrix);
       });
       mesh.instanceMatrix.needsUpdate = true;
-      const halo = haloRef.current;
-      if (halo === null) return;
-      nodes.forEach((node, index) => {
-        const visible = pulseMask[index] === true;
-        scratchObject.position.set(node.position.x, node.position.y, node.position.z);
-        scratchObject.scale.setScalar(
-          visible ? (scales[index] ?? node.scale) * SENSOR_PULSE_HALO_SCALE : 0,
-        );
-        scratchObject.updateMatrix();
-        halo.setMatrixAt(index, scratchObject.matrix);
-      });
-      halo.instanceMatrix.needsUpdate = true;
     },
-    [nodes, pulseMask],
+    [nodes],
   );
 
   // Байрлал ба зорилтот масштаб (тохиргоо эсвэл сонголт өөрчлөгдөхөд). Сонгосон давхрын дээрх зангилаа нуугдана
@@ -286,14 +259,6 @@ export function SensorNodes({
     }
     invalidate();
   }, [nodes, hidden, reducedMotion, writeMatrices, invalidate]);
-
-  // Анивчилт: нэг материалын тунгалаг байдал (бүх зангилаа нэг хэмнэлээр — тайван), ~30 fps (D104)
-  useFrame((state) => {
-    const material = haloMaterialRef.current;
-    if (material === null) return;
-    material.opacity = sensorPulseOpacity(state.clock.elapsedTime, reducedMotion);
-    if (anyPulsing && !reducedMotion) requestAmbientFrame();
-  });
 
   useFrame((_, delta) => {
     const mesh = meshRef.current;
@@ -322,10 +287,8 @@ export function SensorNodes({
       mesh.setColorAt(index, scratchColor.set(colors.status[status]));
     });
     if (mesh.instanceColor !== null) mesh.instanceColor.needsUpdate = true;
-    // Анивчих зангилааны жагсаалт өөрчлөгдсөн байж болно — halo-г одоогийн масштабаар дахин бичнэ
-    writeMatrices(mesh, scalesRef.current?.current ?? nodes.map((node) => node.scale));
     invalidate();
-  }, [statuses, colors, invalidate, writeMatrices, nodes]);
+  }, [statuses, colors, invalidate]);
 
   const areaIdAt = (instanceId: number | undefined) => areaIdAtInstance(nodes, instanceId);
   // Нэг л дэлгэрэнгүй шошго: сонгосон бүс давуу, сонголтгүй үед hover (давхцахгүй)
@@ -352,24 +315,6 @@ export function SensorNodes({
         <sphereGeometry args={[NODE_RADIUS, 16, 12]} />
         {/* Гэрэлгүй материал — төлөвийн өнгө гэрэлтэх мэт тод харагдана (§8.6) */}
         <meshBasicMaterial />
-      </instancedMesh>
-
-      {/* Хэвийн зангилааны зөөлөн ногоон гэрэл (D122) — дарах/hover-д оролцохгүй */}
-      <instancedMesh
-        key={`halo-${nodes.length}`}
-        ref={haloRef}
-        args={[undefined, undefined, nodes.length]}
-        raycast={() => null}
-        renderOrder={1}
-      >
-        <sphereGeometry args={[NODE_RADIUS, 16, 12]} />
-        <meshBasicMaterial
-          ref={haloMaterialRef}
-          color={colors.status.normal}
-          transparent
-          opacity={sensorPulseOpacity(0, reducedMotion)}
-          depthWrite={false}
-        />
       </instancedMesh>
 
       {nodes.map((node, index) =>
