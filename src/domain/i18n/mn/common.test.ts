@@ -15,7 +15,8 @@ describe('mn.common', () => {
   });
 
   it('Монгол кириллийн Ө ба Ү үсэг бичвэрт бодитоор ашиглагдана (фонтын subset шалгалтад, D43)', () => {
-    const allText = Object.values(mn.common.regions).join(' ');
+    // Бүх нийтлэг бичвэр (D135: «Төхөөрөмж» → «Сэнс» болсноор зөвхөн бүсийн нэрт Ө үлдээгүй)
+    const allText = JSON.stringify(mn.common);
     expect(allText).toMatch(/[Өө]/);
     expect(allText).toMatch(/[Үү]/);
   });

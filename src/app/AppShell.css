@@ -30,7 +30,7 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   background: var(--color-surface-1);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--border-width) solid var(--color-border);
 }
 
 .shell-header__brand {
@@ -63,10 +63,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 32px;
+  min-height: var(--control-height);
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: 999px;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-primary);
   font: inherit;
@@ -89,9 +89,9 @@
 }
 
 .sim-toggle__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 1px;
+  width: var(--dot-size-sm);
+  height: var(--dot-size-sm);
+  border-radius: var(--border-width);
   background: var(--color-text-secondary);
 }
 
@@ -127,24 +127,27 @@
  * Гулсах самбар (D129): 3D тайзны дээгүүр давхарлаж, header-ийн доороос transform-оор гулсаж гарна. Өмнө нь урсгал
  * дотор grid-ийн мөрөөр (0fr → 1fr) өндрөө өсгөж, тайзыг доош түлхдэг байсан тул нээх/хаах 320 ms-ийн турш 3D canvas
  * кадр бүрт хэмжээгээ сольж (WebGL буфер дахин үүсгэж) CPU/GPU-г ачаалдаг байв. Одоо layout өөрчлөгдөхгүй,
- * зөвхөн compositor-ын хөдөлгөөн. Хаагдсаны дараа `visibility: hidden` — шилний blur огт тооцоологдохгүй.
+ * зөвхөн compositor-ын хөдөлгөөн. Хаагдсаны дараа `visibility: hidden`.
  */
 .sim-drawer {
-  /* Хөвөх шилэн хуудас (D134): header-ийн доор 8 px зайтай, «Симуляци» товчны талд, бүх талдаа бөөрөнхий хүрээтэй.
+  /* Хөвөх хуудас (D134): header-ийн доор 8 px зайтай, «Симуляци» товчны талд, бүх талдаа бөөрөнхий хүрээтэй.
      Өмнө нь бүтэн өргөнөөр header-т наалдаж, header-ийн доод зураас + самбарын хүрээ + дээд захын гэрэл гурвуулаа
      нэг дор давхарлан бохир зураас шиг харагддаг байв. */
   --sim-drawer-gap: var(--space-2);
   --sim-drawer-inset: var(--space-3);
+  --sim-drawer-max-width: 960px;
 
   position: absolute;
   top: calc(100% + var(--sim-drawer-gap));
   right: var(--sim-drawer-inset);
   z-index: 0;
-  width: min(960px, calc(100% - 2 * var(--sim-drawer-inset)));
+  width: min(var(--sim-drawer-max-width), calc(100% - 2 * var(--sim-drawer-inset)));
   visibility: hidden;
   overflow: hidden;
-  border: 1px solid var(--glass-edge);
+  border: var(--border-width) solid var(--panel-edge);
   border-radius: var(--radius-xl);
+  background: var(--panel-bg);
+  box-shadow: var(--panel-sheen);
   /* Хаалттай үед бүхэлдээ header-ийн ард (header тунгалаг бус, z-index 1) */
   transform: translateY(calc(-100% - var(--sim-drawer-gap)));
   transition:
@@ -156,21 +159,8 @@
   visibility: visible;
   /* Нээлттэй үед transform байхгүй — доторх dialog (position: fixed) дэлгэцэд тулгуурлана */
   transform: none;
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--panel-sheen), var(--panel-shadow);
   transition: transform var(--motion-slow) cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Шил нь тусдаа давхарга (::before): самбар өөрөө backdrop-filter авбал доторх dialog-ийн position: fixed самбарт
-   хоригдоно. Агуулга (.sim-drawer__clip) positioned тул шилний дээр зурагдана. */
-.sim-drawer::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--glass-bg);
-  box-shadow: var(--glass-sheen);
-  backdrop-filter: var(--glass-backdrop);
-  -webkit-backdrop-filter: var(--glass-backdrop);
 }
 
 /* Сценарийн dialog нээлттэй үед header-ийн дээр гарна (backdrop бүтэн дэлгэцийг халхална) */
@@ -179,7 +169,6 @@
 }
 
 .sim-drawer__clip {
-  position: relative;
   min-height: 0;
 }
 
@@ -237,10 +226,6 @@
     flex-basis: 100%;
   }
 
-  .sim-toggle {
-    min-height: 36px;
-  }
-
   .sim-drawer {
     --sim-drawer-inset: var(--space-2);
   }
@@ -259,13 +244,19 @@
 
 /* ---------- 3D тайз ба шудрах самбарууд (D121) ---------- */
 .shell-stage {
-  --drawer-left-width: 112px;
+  /* Зүүн самбар: «ДАВХАР» гарчиг + хаах товч бүтэн багтана (D135; өмнө нь «ДАВХ…» болж тасардаг байв) */
+  --drawer-left-width: 128px;
   /* Хөвөх самбар (D134): тайзны захаас inset зайтай; бариул самбараас gap зайтай тусдаа шилэн товч.
      Утсан дээр баруун самбар + бариул + зай дэлгэцэнд багтах ёстой: W ≤ 100vw − 2·inset − gap − бариул. */
   --drawer-inset: var(--space-3);
   --drawer-gap: var(--space-2);
-  --drawer-right-width: min(384px, calc(100vw - 64px));
-  --drawer-handle-width: 28px;
+  --drawer-right-width: min(
+    384px,
+    calc(
+      100vw - 2 * var(--drawer-inset) - var(--drawer-gap) - var(--control-height) - var(--space-1)
+    )
+  );
+  --drawer-handle-width: var(--control-height);
   --drawer-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   position: relative;
@@ -338,7 +329,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 16px;
+  width: var(--space-4);
   touch-action: none;
 }
 
@@ -358,14 +349,12 @@
   align-content: center;
   gap: var(--space-1);
   width: var(--drawer-handle-width);
-  min-height: 72px;
+  min-height: calc(2 * var(--control-height) + var(--space-2));
   padding: var(--space-2) 0;
-  border: 1px solid var(--glass-edge);
+  border: var(--border-width) solid var(--panel-edge);
   border-radius: var(--radius-lg);
-  background: var(--glass-bg);
-  box-shadow: var(--glass-sheen), var(--glass-shadow);
-  backdrop-filter: var(--glass-backdrop);
-  -webkit-backdrop-filter: var(--glass-backdrop);
+  background: var(--panel-bg);
+  box-shadow: var(--panel-sheen), var(--panel-shadow);
   color: var(--color-text-secondary);
   cursor: pointer;
   translate: 0 -50%;
@@ -392,8 +381,8 @@
 
 /* Асуудалтай давхрын тоо: бариул дээр — самбар хаалттай ч харагдана */
 .side-drawer__badge {
-  min-width: 1.125rem;
-  padding: 0 2px;
+  min-width: var(--badge-size);
+  padding: 0 var(--space-0-5);
   border-radius: var(--radius-sm);
   background: var(--color-status-warning);
   color: var(--color-on-fill);
@@ -408,37 +397,18 @@
   position: relative;
   display: flex;
   overflow: hidden;
-  border: 1px solid var(--glass-edge);
+  border: var(--border-width) solid var(--panel-edge);
   border-radius: var(--radius-xl);
+  background: var(--panel-bg);
+  box-shadow: var(--panel-sheen);
   flex-direction: column;
   flex: 1 1 auto;
   min-width: 0;
   touch-action: pan-y;
 }
 
-/*
- * Шилэн дэвсгэр (D129) тусдаа давхарга (::before) дээр: самбар өөрөө backdrop-filter авбал доторх dialog
- * (position: fixed) самбарын хүрээнд хоригдоно. Самбар transform-оор гулсахад шил хамт хөдөлнө; blur-ийн утга
- * хэзээ ч анимацлагдахгүй. Агуулга positioned тул шилний дээр зурагдана.
- */
-.side-drawer__panel::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--glass-bg);
-  box-shadow: var(--glass-sheen);
-  backdrop-filter: var(--glass-backdrop);
-  -webkit-backdrop-filter: var(--glass-backdrop);
-}
-
-.side-drawer__head,
-.side-drawer__body {
-  position: relative;
-}
-
 .side-drawer[data-open='true'] .side-drawer__panel {
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--panel-sheen), var(--panel-shadow);
 }
 
 .side-drawer__head {
@@ -465,8 +435,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--control-height);
+  height: var(--control-height);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -536,8 +506,8 @@
   display: grid;
   grid-auto-columns: auto;
   grid-auto-flow: column;
-  gap: 2px;
-  padding: 2px;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
   overflow-x: auto;
   border-radius: var(--radius-md);
   background: var(--color-surface-2);
@@ -549,11 +519,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 44px;
+  gap: var(--space-0-5);
+  min-height: var(--tab-height);
   padding: var(--space-1);
   border: 0;
-  border-radius: calc(var(--radius-md) - 2px);
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--color-text-secondary);
   font: inherit;
@@ -598,18 +568,18 @@
 
 .detail-tabs__icon .detail-tabs__count {
   position: absolute;
-  top: -6px;
-  left: calc(100% - 4px);
-  box-shadow: 0 0 0 2px var(--color-surface-2);
+  top: calc(-1 * var(--space-1-5));
+  left: calc(100% - var(--space-1));
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--color-surface-2);
 }
 
 .detail-tabs__tab[aria-selected='true'] .detail-tabs__count {
-  box-shadow: 0 0 0 2px var(--color-surface-3);
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--color-surface-3);
 }
 
 .detail-tabs__count {
-  min-width: 1rem;
-  padding: 0 2px;
+  min-width: var(--badge-size);
+  padding: 0 var(--space-0-5);
   border-radius: var(--radius-sm);
   background: var(--color-status-critical-fill);
   color: var(--color-on-fill);
@@ -635,21 +605,16 @@
 @media (max-width: 767px) {
   .shell-stage {
     --drawer-inset: var(--space-2);
-    --drawer-gap: 6px;
-    --drawer-left-width: 104px;
-    --drawer-right-width: min(384px, calc(100vw - 56px));
-    --drawer-handle-width: 32px;
+    --drawer-gap: var(--space-1-5);
+    --drawer-right-width: min(
+      384px,
+      calc(100vw - 2 * var(--drawer-inset) - var(--drawer-gap) - var(--control-height))
+    );
   }
 
   /* 360 px-ийн утсанд 5 таб 11 px-ээр 286 px — 288 px-ийн самбарт багтана */
   .detail-tabs__tab {
-    min-height: 48px;
     font-size: var(--font-size-11);
-  }
-
-  .side-drawer__close {
-    width: 40px;
-    height: 40px;
   }
 }
 
@@ -704,9 +669,9 @@
 .building3d-reset {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--color-border-strong);
+  width: var(--control-height);
+  height: var(--control-height);
+  border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-surface-1) 85%, transparent);
   color: var(--color-text-secondary);
@@ -721,13 +686,6 @@
   color: var(--color-text-primary);
 }
 
-@media (max-width: 767px) {
-  .building3d-reset {
-    width: 44px;
-    height: 44px;
-  }
-}
-
 /* Утсан дээр 3D-ийг гараар ачаалах товчтой төлөв (D52) — тайзны төвд */
 .shell-stage__scene .ui-panel:has(> .ui-panel__body > .building3d-fallback) {
   display: grid;
@@ -737,8 +695,9 @@
 /* 3D хэсгийн товч: «Дахин оролдох» ба «3D ачаалах» (орлуулалтад) — бодит үйлдэлтэй (§8.7).
    Focus-ийн хүрээ globals.css-ээс. */
 .shell-button {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-accent);
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-accent);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-accent);
@@ -751,12 +710,6 @@
 
 .shell-button:hover {
   background: var(--color-surface-2);
-}
-
-@media (max-width: 767px) {
-  .shell-button {
-    min-height: 36px;
-  }
 }
 
 /* ---------- Самбарын алдааны төлөв (§8.7, Phase 7c) ---------- */

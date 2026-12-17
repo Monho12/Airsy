@@ -35,13 +35,13 @@
 }
 
 .status-bar__item--primary dd .ui-status__icon {
-  width: 16px;
-  height: 16px;
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
 }
 
 .status-bar__item--primary {
   padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
+  border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-2);
 }
@@ -93,11 +93,6 @@
 }
 
 @media (max-width: 767px) {
-  .sim-controls__toggle {
-    width: 36px;
-    height: 36px;
-  }
-
   /* Утсан дээр унтраалганы байрлал өөрөө төлөвийг харуулна — «Асаалттай/Унтраалттай» бичвэр дэлгэц уншигчид үлдэнэ
      (aria-pressed ба aria-label хэвээр), мөр 360 px-д багтана (D124). */
   .auto-mode__text {
@@ -107,10 +102,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .auto-mode__toggle {
-    min-height: 36px;
   }
 }
 
@@ -135,8 +126,8 @@
 /* Үргэлжлүүлэх / Түр зогсоох — дугуй товч. Түр зогссон үед accent дүүргэлттэй («үргэлжлүүлэх» гэсэн гол үйлдэл
    тодорно, on-fill 10.61:1); ажиллаж байхад хүрээтэй, тайван. */
 .sim-controls__toggle {
-  width: 32px;
-  height: 32px;
+  width: var(--control-height);
+  height: var(--control-height);
   padding: 0;
   border-radius: 50%;
 }
@@ -152,9 +143,9 @@
   background: var(--color-accent-strong);
 }
 
-/* Хурдны сегмент: 4 сонголт ижил өргөнтэй */
+/* Хурдны сегмент: 4 сонголт ижил өргөнтэй — хамгийн урт «10×» бүтэн багтана (D135) */
 .sim-controls__speed .ui-segmented__item {
-  min-width: 36px;
+  min-width: calc(var(--control-height) + var(--space-3));
 }
 
 .sim-controls__error {
@@ -168,7 +159,7 @@
   align-items: center;
   gap: var(--space-1);
   padding: 0 var(--space-2);
-  border: 1px solid currentColor;
+  border: var(--border-width) solid currentColor;
   border-radius: var(--radius-sm);
   font-size: var(--font-size-11);
   font-weight: var(--font-weight-semibold);
@@ -176,8 +167,8 @@
 }
 
 .sim-live__dot {
-  width: 6px;
-  height: 6px;
+  width: var(--dot-size-sm);
+  height: var(--dot-size-sm);
   border-radius: 50%;
   background: currentColor;
 }
@@ -192,7 +183,7 @@
 }
 
 .sim-live--paused .sim-live__dot {
-  border-radius: 1px;
+  border-radius: var(--border-width);
 }
 
 /* «Амьд» лугшилт ≤ 2 секундэд 1 удаа (§8.5); хөдөлгөөн багасгах үед класс тавигдахгүй */
@@ -225,7 +216,7 @@
 
 .auto-mode__toggle {
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  padding: 0 var(--space-2) 0 var(--space-1);
   border-color: var(--color-border-strong);
   color: var(--color-text-primary);
 }
@@ -235,10 +226,10 @@
 .auto-mode__track {
   position: relative;
   flex: 0 0 auto;
-  width: 30px;
-  height: 18px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 999px;
+  width: var(--switch-width);
+  height: var(--switch-height);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
   background: var(--color-surface-3);
   transition:
     background-color var(--motion-base) var(--ease-standard),
@@ -247,10 +238,10 @@
 
 .auto-mode__thumb {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
+  top: var(--segment-inset);
+  left: var(--segment-inset);
+  width: var(--switch-thumb-size);
+  height: var(--switch-thumb-size);
   border-radius: 50%;
   background: var(--color-text-secondary);
   transition:
@@ -264,6 +255,11 @@
 }
 
 .auto-mode__toggle--on .auto-mode__thumb {
-  translate: 12px 0;
+  /* Замын дотор өргөн − бөмбөлөг − хоёр талын зай */
+  translate: calc(
+      var(--switch-width) - 2 * var(--border-width) - var(--switch-thumb-size) - 2 *
+        var(--segment-inset)
+    )
+    0;
   background: var(--color-on-fill);
 }
