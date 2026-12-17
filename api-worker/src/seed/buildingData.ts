@@ -28,7 +28,9 @@ import type {
 } from '@/domain/types';
 
 import {
+  MAX_FLOOR_COUNT,
   METRICS,
+  MIN_FLOOR_COUNT,
   OUTDOOR_METRICS,
   areaIdOf,
   deviceIdOf,
@@ -41,8 +43,8 @@ import { metricSpecs } from '../../../src/domain/config/thresholds';
 
 export const BUILDING_ID = 'aeris-tower';
 export const DEFAULT_FLOOR_COUNT = 12;
-export const MIN_FLOOR_COUNT = 1;
-export const MAX_FLOOR_COUNT = 20;
+/** Хязгаар нь frontend-тэй хуваалцсан нэг эх сурвалжаас (D136) */
+export { MAX_FLOOR_COUNT, MIN_FLOOR_COUNT };
 
 const DEVICE_KINDS: readonly DeviceKind[] = ['supply_fan', 'exhaust_fan', 'outdoor_air_damper'];
 
@@ -479,11 +481,23 @@ function createInteriorLayout(
   };
 }
 
+/** Барилгын нэр ба тогтвортой код (§5.2, kebab-case). Анхдагч нь seed-ийн «AERIS Tower» (`aeris-tower`). */
+export interface BuildingIdentity {
+  code?: string;
+  name?: string;
+}
+
 /**
  * Тохиргооноос барилгыг үүсгэнэ (FR-B1, §5.1). Давхрын тоо 1–20 (layout/дүрслэлийн туршилтад);
  * 12-оос цөөн бол хүснэгтийн эхний N давхар, 13–20 нь «Оффис». Үзүүлэх сценари 12 давхарт зориулагдсан.
+ * `identity` — вэбээс шинэ барилга үүсгэхэд (D136) өөр нэр, код; бүтэц нь ижил загвараас.
  */
-export function createBuildingConfig(floorCount: number = DEFAULT_FLOOR_COUNT): BuildingConfig {
+export function createBuildingConfig(
+  floorCount: number = DEFAULT_FLOOR_COUNT,
+  identity: BuildingIdentity = {},
+): BuildingConfig {
+  const buildingCode = identity.code ?? BUILDING_ID;
+  const buildingName = identity.name ?? 'AERIS Tower';
   if (
     !Number.isInteger(floorCount) ||
     floorCount < MIN_FLOOR_COUNT ||
@@ -581,7 +595,7 @@ export function createBuildingConfig(floorCount: number = DEFAULT_FLOOR_COUNT): 
 
     floors[floorId] = {
       id: floorId,
-      buildingId: BUILDING_ID,
+      buildingId: buildingCode,
       level,
       name: template.name,
       usage: template.usage,
@@ -606,8 +620,8 @@ export function createBuildingConfig(floorCount: number = DEFAULT_FLOOR_COUNT): 
   });
 
   const building: Building = {
-    id: BUILDING_ID,
-    name: 'AERIS Tower',
+    id: buildingCode,
+    name: buildingName,
     floorIds,
     footprint: { ...FOOTPRINT },
     floorHeight: FLOOR_HEIGHT,

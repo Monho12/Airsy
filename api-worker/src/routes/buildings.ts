@@ -1,8 +1,10 @@
-// Барилгын унших маршрут (D107, D111): жагсаалт, товч мэдээлэл, бүтэн тохиргоо (ETag-тэй).
+// Барилгын маршрут (D107, D111, D136): жагсаалт, шинэ барилга (🔑), товч мэдээлэл, бүтэн тохиргоо (ETag-тэй).
+import { requireEditor } from '../http/auth';
+import { readJsonBody } from '../http/request';
 import { empty, json, jsonText } from '../http/responses';
 import type { Route } from '../http/router';
 import { lookupBuildingConfig } from '../services/buildingConfig';
-import { getBuildingSummary, listBuildings } from '../services/buildings';
+import { createBuilding, getBuildingSummary, listBuildings } from '../services/buildings';
 import { ApiError } from '../errors';
 
 /**
@@ -14,7 +16,14 @@ const CONFIG_CACHE_CONTROL = 'no-cache';
 export const buildingRoutes: Route[] = [
   {
     path: '/api/buildings',
-    handlers: { GET: async ({ env, origin }) => json(await listBuildings(env.DB), 200, origin) },
+    handlers: {
+      GET: async ({ env, origin }) => json(await listBuildings(env.DB), 200, origin),
+      // Вэбээс шинэ барилга (D136): `{ name, floorCount }` → 201 `{ id, code, name, floorCount }`
+      POST: async ({ request, env, origin }) => {
+        requireEditor(request, env);
+        return json(await createBuilding(env.DB, await readJsonBody(request)), 201, origin);
+      },
+    },
   },
   {
     path: '/api/buildings/:buildingId',
